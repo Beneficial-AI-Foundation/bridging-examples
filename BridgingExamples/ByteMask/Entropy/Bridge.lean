@@ -14,23 +14,24 @@ open Aeneas Aeneas.Std BridgingExamples
 * `statesRng` be a family of distributions on `R`: `statesRng n` is the distribution of the
   generator state when `n` bytes can still be drawn.
 
-Bridge assumption: for all `n` and every buffer of length `k`, from a state drawn from
-`statesRng (n + k)`, `rngCore.fill_bytes`
-* fills the buffer with uniform bytes, as `Crypto.fill_bytes` does;
-* returns a state drawn from `statesRng n`, independent of those bytes.
+Bridge assumption: for all `n` and every buffer of length `k ≤ n`, from a state drawn from
+`statesRng n`, `rngCore.fill_bytes`
+* fills the buffer with uniform bytes, as `Crypto.fill_bytes n` does;
+* returns a state drawn from `statesRng n'`, independent of those bytes, where `n'` is the number
+  that `Crypto.fill_bytes n` returns.
 
 So a state drawn from `statesRng n` has at least `n` bytes of entropy. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
 def fill_bytes_assumption {R : Type} (rngCore : rand_core.RngCore R)
     (statesRng : ℕ → ProbComp R) : Prop :=
-  ∀ (n : ℕ) (buffer : Slice U8),
+  ∀ (n : ℕ) (buffer : Slice U8), buffer.length ≤ n →
     (do
-      let stateRng ← statesRng (n + buffer.length)
+      let stateRng ← statesRng n
       pure (rngCore.fill_bytes stateRng buffer))
     =ᵈ
     (do
-      let (m, filled) ← Crypto.fill_bytes (n + buffer.length) buffer
-      let stateRng ← statesRng m
+      let (n', filled) ← Crypto.fill_bytes n buffer
+      let stateRng ← statesRng n'
       pure (Result.ok (stateRng, filled)))
 
 /-- Let:
@@ -39,18 +40,19 @@ def fill_bytes_assumption {R : Type} (rngCore : rand_core.RngCore R)
   generator state when `n` bytes can still be drawn.
 
 Bridge theorem: under the bridge assumption `fill_bytes_assumption rngCore statesRng`, for all
-`n`, from a state drawn from `statesRng (n + 1)`, `byte_mask.mask`
-* returns a uniform pad and the value masked with it, as `Crypto.mask` does;
-* returns a state drawn from `statesRng n`, independent of the pad. -/
+`n ≥ 1`, from a state drawn from `statesRng n`, `byte_mask.mask`
+* returns a uniform pad and the value masked with it, as `Crypto.mask n` does;
+* returns a state drawn from `statesRng n'`, independent of the pad, where `n'` is the number
+  that `Crypto.mask n` returns. -/
 theorem mask_bridge {R : Type} (rngCore : rand_core.RngCore R) (statesRng : ℕ → ProbComp R)
-    (h : fill_bytes_assumption rngCore statesRng) (value : U8) (n : ℕ) :
+    (h : fill_bytes_assumption rngCore statesRng) (value : U8) (n : ℕ) (hn : 1 ≤ n) :
     (do
-      let stateRng ← statesRng (n + 1)
+      let stateRng ← statesRng n
       pure (byte_mask.mask rngCore stateRng value))
     =ᵈ
     (do
-      let (masked, m) ← Crypto.mask (n + 1) value
-      let stateRng ← statesRng m
+      let (masked, n') ← Crypto.mask n value
+      let stateRng ← statesRng n'
       pure (Result.ok (masked, stateRng))) := by
   -- The one-byte buffer that `byte_mask.mask` and `Crypto.mask` pass to `fill_bytes`.
   set buffer := (Array.repeat 1#usize 0#u8).to_slice with hbuffer
@@ -64,8 +66,8 @@ theorem mask_bridge {R : Type} (rngCore : rand_core.RngCore R) (statesRng : ℕ 
     intro stateRng
     simp only [mask, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq, hbuffer]; rfl
   simp only [hmask, Crypto.mask, ← hbuffer]
-  rw [show n + 1 = n + buffer.length by rw [hlen]]
-  refine (bind_call (h n buffer) _).trans ?_
+  -- `byte_mask.mask` needs one byte, the length of the buffer.
+  refine (bind_call (h n buffer (by rw [hlen]; exact hn)) _).trans ?_
   simp only [Crypto.fill_bytes, bind_assoc, pure_bind, bind_tc_ok]
   -- The uniform bytes fill the one-byte buffer, so they are a single byte.
   refine EvalDistEq.bind_right _ fun bytes => ?_
