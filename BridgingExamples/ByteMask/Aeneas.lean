@@ -52,4 +52,17 @@ def mask
 def unmask (pad : Std.U8) (masked : Std.U8) : Result Std.U8 := do
   ok (masked ^^^ pad)
 
+/-- [byte_mask::mask_pair]:
+    Source: 'src/lib.rs', lines 20:0-24:1
+    Visibility: public -/
+def mask_pair
+  {R : Type _} (rand_coreRngCoreInst : rand_core.RngCore R) (rng : R)
+  (v1 : Std.U8) (v2 : Std.U8) :
+  Result (((Std.U8 × Std.U8) × (Std.U8 × Std.U8)) × R)
+  := do
+  let ((i, i1), rng1) ← mask rand_coreRngCoreInst rng v1
+  let i2 ← lift (v2 ^^^ i1)
+  let (second, rng2) ← mask rand_coreRngCoreInst rng1 i2
+  ok (((i, i1), second), rng2)
+
 end byte_mask

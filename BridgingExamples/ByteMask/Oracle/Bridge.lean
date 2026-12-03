@@ -160,6 +160,23 @@ theorem mask_twice_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbCo
   exact (h _ (maskTwiceProg_byteBound v v')).trans
     (by simpa using (maskTwiceProg_bridge v v').map Result.ok)
 
+/-! ## The extracted `mask_pair` -/
+
+/-- The extracted `mask_pair` calls `mask` twice on one generator, the second time on
+`v2 ^^^ y.2`, where `y` is the output of the first call. If `fill_bytes_assumption inst seed 2`,
+then `mask_pair inst rng v1 v2`, with `rng` sampled by `seed` and the final state dropped, has the
+distribution of `y ← Crypto.mask v1` followed by `y' ← Crypto.mask (v2 ^^^ y.2)`. The proof
+rewrites `mask_pair` to two calls of `mask` (`mask_pair_eq`) and applies `mask_twice_bridge`. -/
+theorem mask_pair_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+    (h : rand_core.RngCore.fill_bytes_assumption inst seed 2) (v1 v2 : U8) :
+    (do let rng ← seed
+        pure (Prod.fst <$> mask_pair inst rng v1 v2)) =ᵈ
+    (do let y ← Crypto.mask v1
+        let y' ← Crypto.mask (v2 ^^^ y.2)
+        pure (Result.ok (y, y'))) := by
+  simp only [mask_pair_eq]
+  exact mask_twice_bridge inst seed h v1 (fun y => v2 ^^^ y.2)
+
 /-- `unmask pad masked` has the distribution of `Result.ok <$> Crypto.unmask pad masked`. -/
 theorem unmask_bridge (pad masked : U8) :
     (pure (unmask pad masked) : ProbComp _) =ᵈ

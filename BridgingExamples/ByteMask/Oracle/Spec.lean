@@ -43,6 +43,17 @@ theorem mask_eq_map {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8) :
   step*
   by_cases h : p.2.val.length = 1 <;> simp [i_post, maskOut, padOf, Array.from_slice, h]
 
+/-- `mask_pair` is two calls of `mask` on one generator: the second call starts from the state that
+the first returns, and its input is `v2 ^^^ y.2`, where `y.2` is the masked byte of the first call.
+This is the composite of `Bridge.mask_twice_bridge`, with `v' := fun y => v2 ^^^ y.2`. -/
+@[spec_for mask_pair]
+theorem mask_pair_eq {R : Type} (inst : rand_core.RngCore R) (rng : R) (v1 v2 : U8) :
+    mask_pair inst rng v1 v2 =
+      Aeneas.Std.bind (mask inst rng v1) fun q =>
+        Aeneas.Std.bind (mask inst q.2 (v2 ^^^ q.1.2)) fun r => Result.ok ((q.1, r.1), r.2) := by
+  simp only [mask_pair, lift, Aeneas.Std.bind_ok]
+  rfl
+
 /-- `unmask pad masked` returns `masked ^^^ pad`. -/
 @[step]
 theorem unmask_spec (pad masked : U8) : unmask pad masked ⦃ r => r = masked ^^^ pad ⦄ := by

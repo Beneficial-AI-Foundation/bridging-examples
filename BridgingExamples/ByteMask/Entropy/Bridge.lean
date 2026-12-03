@@ -99,6 +99,30 @@ theorem mask_twice_bridge {R : Type} (rngCore : rand_core.RngCore R)
     fun masked m hm => mask_bridge rngCore statesRng h (value' masked) m
       (by rw [crypto_mask_count hm]; omega)
 
+/-- Bridge theorem for the extracted `byte_mask.mask_pair`: under the bridge assumption, for all
+`n ≥ 2`, from a state drawn from `statesRng n`, `mask_pair`
+* returns what `Crypto.mask n v1` followed by `Crypto.mask m (v2 ^^^ masked.2)` returns, where `m`
+  is the number that the first call of `Crypto.mask` returns;
+* returns a state drawn from `statesRng m'`, independent of the two outputs, where `m'` is the
+  number that the second call of `Crypto.mask` returns.
+
+The proof rewrites `mask_pair` to two calls of `mask` (`Spec.mask_pair_eq`) and applies
+`mask_twice_bridge`. -/
+theorem mask_pair_bridge {R : Type} (rngCore : rand_core.RngCore R)
+    (statesRng : ℕ → ProbComp R) (h : fill_bytes_assumption rngCore statesRng) (v1 v2 : U8)
+    (n : ℕ) (hn : 2 ≤ n) :
+    (do
+      let stateRng ← statesRng n
+      pure (byte_mask.mask_pair rngCore stateRng v1 v2))
+    =ᵈ
+    (do
+      let (masked, m) ← Crypto.mask n v1
+      let (masked', m') ← Crypto.mask m (v2 ^^^ masked.2)
+      let stateRng ← statesRng m'
+      pure (Result.ok ((masked, masked'), stateRng))) := by
+  simp only [Spec.mask_pair_eq]
+  exact mask_twice_bridge rngCore statesRng h v1 (fun y => v2 ^^^ y.2) n hn
+
 /-- `byte_mask.unmask` returns what `Crypto.unmask` returns. -/
 theorem unmask_bridge (pad masked : U8) :
     (pure (byte_mask.unmask pad masked) : ProbComp _)

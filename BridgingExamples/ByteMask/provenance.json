@@ -3,8 +3,8 @@
   "sha256": {
     "BridgingExamples/ByteMask/rust/Cargo.lock": "2d9194821933bb867884e0af05e6aacaf14edaac9dcdedd5a8c9e80ee28d0507",
     "BridgingExamples/ByteMask/rust/Cargo.toml": "e8c5ba96ca0d67d510b2b5a9ec14537172f49a355890883e09e12407bcf24431",
-    "BridgingExamples/ByteMask/rust/src/lib.rs": "0bec7854b7952e410ed5dfaa85d0ea04308b89e30414d93a6fe23bf981da4a73",
-    "BridgingExamples/ByteMask/Aeneas.lean": "eeac50f757e01a50b2f927ca10a1ae98b7c03ebb91f3909b11d6411bb448dfe6",
-    "BridgingExamples/ByteMask/translation.json": "68ec5d1f77525e9ef419c6dc691dcbeabefdd69e7d34d09c635cafe161b1bea7"
+    "BridgingExamples/ByteMask/rust/src/lib.rs": "6b6a9d2786eb65f4532ec9549949472d1d16ceadd3fb3a76545119ec8af10429",
+    "BridgingExamples/ByteMask/Aeneas.lean": "9c108de8a5c6d0a56ecde03a6c73ce67321714d06df428c9ffbc9fd63c33c918",
+    "BridgingExamples/ByteMask/translation.json": "f082d6636f0e0b7c7308db2614ad82f3c2d94d32f7371b160c4f578abe684322"
   }
 }

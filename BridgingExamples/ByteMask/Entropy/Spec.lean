@@ -1,5 +1,6 @@
 import BridgingExamples.ByteMask.Aeneas
 import Common.Result
+import Common.Metadata
 
 namespace byte_mask.Entropy.Spec
 
@@ -35,6 +36,17 @@ theorem mask_eq_map {R : Type} (rngCore : rand_core.RngCore R) (stateRng : R) (v
   refine bind_eq_map_of_spec _ fun p => ?_
   step*
   by_cases h : p.2.val.length = 1 <;> simp [i_post, padOf, Array.from_slice, h]
+
+/-- `mask_pair` is two calls of `mask` on one generator: the second call starts from the state that
+the first returns, and its value is `v2 ^^^ masked`, where `masked` is the masked byte of the first
+call. This is the composite of `Bridge.mask_twice_bridge`, with `value' := fun y => v2 ^^^ y.2`. -/
+@[spec_for mask_pair]
+theorem mask_pair_eq {R : Type} (rngCore : rand_core.RngCore R) (stateRng : R) (v1 v2 : U8) :
+    mask_pair rngCore stateRng v1 v2 =
+      Aeneas.Std.bind (mask rngCore stateRng v1) fun q =>
+        Aeneas.Std.bind (mask rngCore q.2 (v2 ^^^ q.1.2)) fun r => Result.ok ((q.1, r.1), r.2) := by
+  simp only [mask_pair, lift, Aeneas.Std.bind_ok]
+  rfl
 
 /-- `unmask` returns `masked ^^^ pad`. -/
 @[step]

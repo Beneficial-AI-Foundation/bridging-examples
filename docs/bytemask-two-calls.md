@@ -11,6 +11,9 @@ The Lean is in these files:
 - `Common/Correspondence.lean`: `bind_call_states`, the chaining lemma for Entropy bridges.
 - `BridgingExamples/ByteMask/Oracle/Bridge.lean`: `maskTwiceProg`, its lemmas and the Oracle
   `mask_twice_bridge`.
+- `BridgingExamples/ByteMask/rust/src/lib.rs`: the Rust `mask_pair`. Its extraction is in
+  `BridgingExamples/ByteMask/Aeneas.lean`, and its bridges are `mask_pair_bridge` in both
+  `Bridge.lean` files.
 - `BridgingExamples/ByteMask/Strength.lean`: the Entropy assumption implies the Oracle assumption,
   and the stuck generator, a counterexample.
 
@@ -93,6 +96,42 @@ The stuck generator also shows that the Oracle budget matters:
 - Two calls of `mask` use the same pad `x` twice (`mask_twice_stuckRng`). So the two calls do not
   have the distribution of two independent `Crypto.mask` calls (`not_mask_twice_stuckRng`).
 - So it does not satisfy the Oracle assumption at the budget 2 (`not_oracle_stuckRng_two`).
+
+## The extracted `mask_pair`
+
+The sections above bridge a composite that is written in Lean. This section bridges a Rust
+function with two calls, which Aeneas extracts. In `BridgingExamples/ByteMask/rust/src/lib.rs`,
+`mask_pair(rng, v1, v2)` calls `mask(rng, v1)`, then `mask(rng, v2 ^ c1)`, where `c1` is the first
+masked byte. So the second input depends on the first output. It returns the two pairs.
+
+Aeneas extracts `mask_pair` as a `do` block: a call of `mask`, the XOR in `lift`, a second call of
+`mask` on the state that the first call returns, and `ok`. The lemma `mask_pair_eq` states that
+this is the composite of the sections above, with `v' := fun y => v2 ^^^ y.2`. The proof is
+`simp only [mask_pair, lift, bind_ok]` and `rfl`. It does not depend on the bridge style. Each
+style has its own `Spec.lean`, so the lemma is in both, as `mask_eq_map` is.
+
+Each `mask_pair_bridge` rewrites with `mask_pair_eq` and applies the `mask_twice_bridge` of its
+style. The statements are the statements of `mask_twice_bridge` with `mask_pair` on the left and
+`v2 ^^^ masked.2` as the second input.
+
+| Part | Entropy | Oracle |
+| --- | --- | --- |
+| `mask_pair_eq` | 2 lines | 2 lines |
+| `mask_pair_bridge` | 2 lines | 2 lines |
+| Total for `mask_pair` | 4 lines | 4 lines |
+| Reused | `mask_twice_bridge` | `mask_twice_bridge` |
+| Total from the one-call bridge | 12 lines | 18 lines and 5 lines of definitions |
+
+So on the extracted function, the two styles cost the same 4 lines. The difference is in the step
+before: the bridge for two calls costs 8 lines in the Entropy style and 14 lines in the Oracle
+style. The Entropy style gets it from the one-call `mask_bridge`. The Oracle style proves it again
+from the program `maskProg`.
+
+The two bridges for `mask_pair` also differ in what a caller can reuse. The Entropy
+`mask_pair_bridge` describes the final state, so a Rust function that calls `mask_pair` and then
+`mask` chains it with `bind_call_states`. The Oracle `mask_pair_bridge` drops the final state and
+holds at the budget 2. A caller that makes more calls needs a new program, a new reduction, a new
+byte bound, a new distribution proof and the assumption at a larger budget.
 
 ## Summary
 
