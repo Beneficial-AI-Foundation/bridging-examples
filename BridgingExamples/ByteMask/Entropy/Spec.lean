@@ -18,6 +18,24 @@ theorem mask_spec {R : Type} (rngCore : rand_core.RngCore R) (stateRng stateRng'
   simp only [mask, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq, hfill]
   simp [Array.from_slice, Array.index_usize, hpad]
 
+/-- The pad that `mask` reads from the buffer `filled` that `fill_bytes` returns. If `filled` does
+not have one byte, `Array.from_slice` keeps the zero buffer, so the pad is `0`. -/
+def padOf (filled : Slice U8) : U8 :=
+  if filled.val.length = 1 then filled.val[0]! else 0#u8
+
+/-- For every generator, `mask` calls `fill_bytes` once on the buffer `[0u8; 1]`, and returns the
+pad read from the filled buffer, `value ^^^ pad` and the state that `fill_bytes` returns. The
+proof is the demonic spec of the rest of `mask`: for every answer of `fill_bytes`, the rest returns
+this triple (`bind_eq_map_of_spec`, then `step`). -/
+theorem mask_eq_map {R : Type} (rngCore : rand_core.RngCore R) (stateRng : R) (value : U8) :
+    mask rngCore stateRng value =
+      (fun p => ((padOf p.2, value ^^^ padOf p.2), p.1)) <$>
+        rngCore.fill_bytes stateRng (Array.repeat 1#usize 0#u8).to_slice := by
+  simp only [mask, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq]
+  refine bind_eq_map_of_spec _ fun p => ?_
+  step*
+  by_cases h : p.2.val.length = 1 <;> simp [i_post, padOf, Array.from_slice, h]
+
 /-- `unmask` returns `masked ^^^ pad`. -/
 @[step]
 theorem unmask_spec (pad masked : U8) :

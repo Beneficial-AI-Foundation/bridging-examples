@@ -32,19 +32,24 @@ The counts are lines of proof, without statements and docstrings.
 
 | Part | Entropy | Oracle |
 | --- | --- | --- |
-| New definitions | none | `maskTwiceRest` (5 lines), `maskTwiceProg` (3 lines) |
-| Reduction to a program | none | `mask_twice_eq_prog`: 24 lines |
-| Side condition | `crypto_mask_count`: 5 lines | `maskTwiceProg_byteBound`: 5 lines |
-| Distribution | none | `maskTwiceProg_bridge`: 7 lines |
-| Bridge | 3 lines, one term | 2 lines |
-| Total for the example | 8 lines | 38 lines and 8 lines of definitions |
+| New definitions | none | `maskTwiceProg` (5 lines) |
+| Reduction to a program | none | `mask_twice_eq_prog`: 3 lines |
+| Side condition | `crypto_mask_count`: 5 lines | `maskTwiceProg_byteBound`: 1 line |
+| Distribution | none | `maskTwiceProg_bridge`: 2 lines |
+| Bridge | 3 lines, one term | 3 lines |
+| Total for the example | 8 lines | 9 lines and 5 lines of definitions |
+
+These counts are after the rewrite with `mask_eq_map` (see `docs/demonic-specs-for-bridges.md`).
+Before it, the Oracle column was 38 lines and 8 lines of definitions, and the reduction alone was
+24 lines.
 
 The Entropy proof also uses `bind_call_states` (9 lines). It is in `Common/` and does not depend
 on the example, so each example writes it zero times.
 
-For comparison, the one-call bridges cost 22 lines (Entropy `mask_bridge`) and 25 lines plus a
-3-line definition (Oracle `mask_eq_prog`, `maskProg_byteBound`, `maskProg_bridge`, `mask_bridge`).
-The Oracle count leaves out the helper lemmas `maskRest_of_val` and `head_bijective`.
+For comparison, the one-call bridges cost 9 lines (Entropy `mask_bridge`) and 21 lines plus a
+2-line definition (Oracle `mask_eq_run`, `mask_eq_prog`, `maskProg_byteBound`, `maskProg_bridge`,
+`mask_bridge`). Both use the 4-line `mask_eq_map` of their `Spec.lean`. The Oracle count leaves
+out the helper lemma `head_bijective`.
 
 ## What is reused and what is proved again
 
@@ -57,17 +62,14 @@ The Oracle proof reuses `maskProg`, `mask_eq_prog` and `maskProg_bridge`. It doe
 one-call `mask_bridge`, because that theorem drops the final state and holds only at the budget 1.
 Each new composite needs four new parts:
 
-1. A program for the composite. `Result` is not an inductive type in Aeneas, so the program
-   splits on the first result through `Result.match`.
-2. A reduction lemma, which is an unconditional equality. Most of its 24 lines go to case splits
-   on `Result` with `resultCases`, in the generator run and in the first result.
+1. A program for the composite. `maskProg` has no `Result` inside, because `mask` does not fail
+   after `fill_bytes` returns (`mask_eq_map`). So the composite is a plain `do` block.
+2. A reduction lemma, which is an unconditional equality. It is `simp` with `mask_eq_run` and the
+   generic `runProg_ok_map`, with no case split on `Result`.
 3. A byte bound for the program.
-4. The distribution of the program under `unifImpl`. This part composes `maskProg_bridge` twice
-   and is short.
+4. The distribution of the program under `unifImpl`. This part composes `maskProg_bridge` twice.
 
-Generic lemmas in `Common/Oracle/Rng.lean` could shorten parts 1 to 3: a `runProg` lemma for a
-program followed by a continuation on its result, and a lemma that adds byte bounds. These lemmas
-do not exist yet. Even with them, the Oracle bridge needs the assumption at a new budget for each
+Even with these lemmas, the Oracle bridge needs the assumption at a new budget for each
 composite.
 
 ## Strength of the assumptions
@@ -96,6 +98,6 @@ The stuck generator also shows that the Oracle budget matters:
 
 The Entropy bridge for two calls costs 8 lines in the example, plus a 9-line generic lemma that
 all examples share. The bridges chain because each one describes the final state. The Oracle
-bridge costs 46 lines. It needs a new program, a new reduction, a new byte bound and a new
+bridge costs 14 lines. It needs a new program, a new reduction, a new byte bound and a new
 probability proof for the composite, and the assumption at the larger budget. In return, the
 Oracle assumption is strictly weaker. For example, it accepts the stuck generator at the budget 1.

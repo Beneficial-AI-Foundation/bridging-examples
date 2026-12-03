@@ -53,6 +53,17 @@ theorem returns {α : Type} {m : Aeneas.Std.Result α} {p : α → Prop} (h : Ae
   | fail e => simp at h
   | div => simp at h
 
+/-- A spec that quantifies over every value of `x` turns `x >>= k` into `g <$> x`. If for every
+`a` the continuation `k a` returns `g a`, then `x >>= k` is `g <$> x`, for every result `x`:
+success, failure and divergence. The spec is demonic in `a`: it must hold for every value that `x`
+can return. -/
+theorem bind_eq_map_of_spec {α β : Type} (x : Aeneas.Std.Result α) {k : α → Aeneas.Std.Result β}
+    {g : α → β} (h : ∀ a, Aeneas.Std.WP.spec (k a) (· = g a)) : Aeneas.Std.bind x k = g <$> x := by
+  induction x using resultCases with
+  | ok a => obtain ⟨_, hk, rfl⟩ := returns (h a); simpa using hk
+  | fail e => simp
+  | div => simp
+
 /-- Use all result events when comparing output distributions. -/
 instance {α : Type} : MeasurableSpace (Aeneas.Std.Result α) := ⊤
 

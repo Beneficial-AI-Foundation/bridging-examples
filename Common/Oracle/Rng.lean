@@ -1,4 +1,5 @@
 import Common.Byte
+import Common.Result
 import VCVio.OracleComp.SimSemantics.SimulateQ
 import VCVio.OracleComp.QueryTracking.QueryBound
 import VCVio.EvalDist.EvalDistEq
@@ -52,6 +53,26 @@ theorem runProg_query {R α : Type} (fill : Fill R) (b : Slice U8) (f : Slice U8
       fun p => Result.ok (p.2, p.1)) fun q => Result.ok (f q.1, q.2))
       (fun q => Aeneas.Std.bind q.1 fun a => Result.ok (a, q.2)) = _
   simp only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+
+/-- A program `p` that does not fail by itself, read as a program with `Result` answers, runs as
+its simulation with `fill`. -/
+theorem runProg_ok_map {R α : Type} (fill : Fill R) (p : OracleComp FillSpec α) (rng : R) :
+    runProg fill (Result.ok <$> p) rng = (simulateQ (fillImpl fill) p).run rng := by
+  simp only [runProg, simulateQ_map, StateT.run_map]
+  generalize (simulateQ (fillImpl fill) p).run rng = X
+  induction X using resultCases <;> simp
+
+/-- The simulation of one query `s` followed by `f` on the answer: call `fill rng s`, and return
+`f` of the filled buffer and the new state. -/
+theorem run_query_map {R α : Type} (fill : Fill R) (s : Slice U8) (f : Slice U8 → α) (rng : R) :
+    (simulateQ (fillImpl fill)
+        (f <$> (liftM (FillSpec.query s) : OracleComp FillSpec _))).run rng =
+      (fun p => (f p.2, p.1)) <$> fill rng s := by
+  simp only [simulateQ_map, simulateQ_spec_query, StateT.run_map]
+  show Aeneas.Std.bind (Aeneas.Std.bind (fill rng s) fun p => Result.ok (p.2, p.1))
+    (fun q => Result.ok (f q.1, q.2)) = _
+  simp only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+  rfl
 
 /-- `unifImpl` answers the query `s` with a uniform byte vector of length `s.length`, sampled with
 fresh randomness for each query. The answer does not depend on the content of `s`. -/
