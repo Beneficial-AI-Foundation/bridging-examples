@@ -77,6 +77,41 @@ theorem mask_bridge {R : Type} (rngCore : rand_core.RngCore R) (statesRng : ℕ 
   match list, hlist1 with
   | [byte], _ => simp [Array.from_slice, Array.index_usize, sliceOfVector, hlen]
 
+/-- `Crypto.mask n` draws one byte: the number that it returns is `n - 1`. -/
+theorem crypto_mask_count {n m : ℕ} {value : U8} {masked : U8 × U8}
+    (h : (masked, m) ∈ support (Crypto.mask n value)) : m = n - 1 := by
+  simp only [Crypto.mask, Crypto.fill_bytes, bind_assoc, pure_bind, mem_support_bind_iff,
+    mem_support_pure_iff, Prod.mk.injEq] at h
+  obtain ⟨_, _, _, h⟩ := h
+  rw [h, Array.length_to_slice]
+  rfl
+
+/-- Two calls of `byte_mask.mask` on one generator: the second call starts from the state that the
+first returns, and its value `value' masked` can depend on the output `masked` of the first.
+Under the bridge assumption, for all `n ≥ 2`, from a state drawn from `statesRng n`, the two calls
+* return what `Crypto.mask n value` followed by `Crypto.mask m (value' masked)` returns, where `m`
+  is the number that the first call of `Crypto.mask` returns;
+* return a state drawn from `statesRng m'`, independent of the two outputs, where `m'` is the
+  number that the second call of `Crypto.mask` returns.
+
+The proof chains `mask_bridge` twice with `bind_call_states`. -/
+theorem mask_twice_bridge {R : Type} (rngCore : rand_core.RngCore R)
+    (statesRng : ℕ → ProbComp R) (h : fill_bytes_assumption rngCore statesRng) (value : U8)
+    (value' : U8 × U8 → U8) (n : ℕ) (hn : 2 ≤ n) :
+    (do
+      let stateRng ← statesRng n
+      pure (byte_mask.mask rngCore stateRng value >>= fun q =>
+        byte_mask.mask rngCore q.2 (value' q.1) >>= fun r => Result.ok ((q.1, r.1), r.2)))
+    =ᵈ
+    (do
+      let (masked, m) ← Crypto.mask n value
+      let (masked', m') ← Crypto.mask m (value' masked)
+      let stateRng ← statesRng m'
+      pure (Result.ok ((masked, masked'), stateRng))) :=
+  bind_call_states statesRng n _ _ (mask_bridge rngCore statesRng h value n (by omega)) _ _
+    fun masked m hm => mask_bridge rngCore statesRng h (value' masked) m
+      (by rw [crypto_mask_count hm]; omega)
+
 /-- `byte_mask.unmask` returns what `Crypto.unmask` returns. -/
 theorem unmask_bridge (pad masked : U8) :
     (pure (byte_mask.unmask pad masked) : ProbComp _)

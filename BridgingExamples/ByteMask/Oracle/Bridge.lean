@@ -17,6 +17,9 @@ Aeneas extracts `mask` as a deterministic function of a generator `inst : RngCor
 3. `mask_bridge`: under `fill_bytes_assumption`, the extracted `mask`, run from a sampled state,
    has the distribution of `Result.ok <$> Crypto.mask v`.
 
+`mask_twice_bridge` follows the same steps for two calls on one generator, with the two-query
+program `maskTwiceProg` and the assumption with the budget 2.
+
 `fill_bytes_assumption` is the only Lean assumption on the generator. Two assumptions stay outside
 Lean. First, Aeneas extracts `mask` faithfully. Second, the real generator is `fill_bytes` run
 from a state with the distribution `seed`, and this state is independent of the input `v`. The
@@ -121,6 +124,97 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
         pure (Result.ok y)) := by
   simp only [mask_eq_prog]
   exact (h (maskProg v) (maskProg_byteBound v)).trans (maskProg_bridge v)
+
+/-! ## Two calls of `mask` -/
+
+/-- The second call of `mask` in `maskTwiceProg`. If the first call returns `y`, mask `v' y` with
+`maskProg` and pair the two results. A failure or divergence `r` of the first call ends the run
+with `r`. `Result` is not an inductive type, so the case split goes through `Result.match`. -/
+def maskTwiceRest (v' : U8 × U8 → U8) (r : Result (U8 × U8)) :
+    OracleComp FillSpec (Result ((U8 × U8) × (U8 × U8))) :=
+  match r.match with
+  | .ok y => (fun r' => Aeneas.Std.bind r' fun y' => Result.ok (y, y')) <$> maskProg (v' y)
+  | _ => pure (Aeneas.Std.bind r fun _ => Result.div)
+
+/-- Two calls of `mask` as one oracle program: `maskProg v`, then `maskProg (v' y)` on its
+output `y`. -/
+def maskTwiceProg (v : U8) (v' : U8 × U8 → U8) :
+    OracleComp FillSpec (Result ((U8 × U8) × (U8 × U8))) :=
+  maskProg v >>= maskTwiceRest v'
+
+/-- For every generator `inst` and state `rng`, two calls of `mask` on one generator, the second
+from the state that the first returns, are `maskTwiceProg v v'` run with `inst.fill_bytes` from
+`rng`, final state and failures included. -/
+theorem mask_twice_eq_prog {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8)
+    (v' : U8 × U8 → U8) :
+    Aeneas.Std.bind (mask inst rng v) (fun q =>
+      Aeneas.Std.bind (mask inst q.2 (v' q.1)) fun r => Result.ok ((q.1, r.1), r.2)) =
+    runProg inst.fill_bytes (maskTwiceProg v v') rng := by
+  have hok : ∀ {γ : Type} (x : γ), (pure x : Result γ) = Result.ok x := fun _ => rfl
+  have hbind : ∀ {γ δ : Type} (x : Result γ) (f : γ → Result δ),
+      x >>= f = Aeneas.Std.bind x f := fun _ _ => rfl
+  have hmap : ∀ {γ δ : Type} (f : γ → δ) (x : Result γ),
+      f <$> x = Aeneas.Std.bind x fun a => Result.ok (f a) := fun _ _ => rfl
+  simp only [mask_eq_prog, runProg, maskTwiceProg, simulateQ_bind, StateT.run_bind, hbind]
+  generalize (simulateQ (fillImpl inst.fill_bytes) (maskProg v)).run rng = X
+  induction X using resultCases with
+  | ok q =>
+    obtain ⟨r, rng1⟩ := q
+    induction r using resultCases with
+    | ok y =>
+      simp only [Aeneas.Std.bind_ok, maskTwiceRest, Result.match.ok, simulateQ_map,
+        StateT.run_map, hmap, Aeneas.Std.bind_assoc]
+      simp only [uncurry_eq, Aeneas.Std.bind_ok]
+      generalize (simulateQ (fillImpl inst.fill_bytes) (maskProg (v' y))).run rng1 = Y
+      induction Y using resultCases with
+      | ok q => obtain ⟨r, rng2⟩ := q; induction r using resultCases <;> simp
+      | fail e => simp
+      | div => simp
+    | fail e => simp [maskTwiceRest, hok]
+    | div => simp [maskTwiceRest, hok]
+  | fail e => simp
+  | div => simp
+
+/-- `maskTwiceProg v v'` asks for at most two bytes. -/
+theorem maskTwiceProg_byteBound (v : U8) (v' : U8 × U8 → U8) :
+    ByteBound (maskTwiceProg v v') 2 := by
+  simp only [ByteBound, maskTwiceProg, maskProg, bind_assoc, pure_bind,
+    isQueryBound_query_bind_iff, padBuf_length]
+  refine ⟨by omega, fun b => ?_⟩
+  induction maskRest v b using resultCases <;>
+    simp [maskTwiceRest, maskProg, padBuf_length]
+
+/-- Run with `unifImpl`, `maskTwiceProg v v'` has the distribution of `y ← Crypto.mask v` followed
+by `y' ← Crypto.mask (v' y)`. -/
+theorem maskTwiceProg_bridge (v : U8) (v' : U8 × U8 → U8) :
+    simulateQ unifImpl (maskTwiceProg v v') =ᵈ
+    (do let y ← Crypto.mask v
+        let y' ← Crypto.mask (v' y)
+        pure (Result.ok (y, y'))) := by
+  rw [maskTwiceProg, simulateQ_bind]
+  refine ((maskProg_bridge v).bind_left (simulateQ unifImpl ∘ maskTwiceRest v')).trans ?_
+  simp only [bind_assoc, pure_bind, Function.comp, maskTwiceRest, Result.match.ok, simulateQ_map]
+  refine EvalDistEq.bind_right _ fun y => ?_
+  refine ((maskProg_bridge (v' y)).map _).trans ?_
+  simp only [map_bind, map_pure, Aeneas.Std.bind_ok]
+  exact EvalDistEq.rfl
+
+/-- Two calls of `mask` on one generator: the second call starts from the state that the first
+returns, and its input `v' y` can depend on the output `y` of the first. If
+`fill_bytes_assumption inst seed 2`, then the two calls, with `rng` sampled by `seed` and the final
+state dropped, have the distribution of `y ← Crypto.mask v` followed by `y' ← Crypto.mask (v' y)`.
+The proof does not use `mask_bridge`: it needs the two-query program `maskTwiceProg` and its own
+lemmas. -/
+theorem mask_twice_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+    (h : rand_core.RngCore.fill_bytes_assumption inst seed 2) (v : U8) (v' : U8 × U8 → U8) :
+    (do let rng ← seed
+        pure (Prod.fst <$> Aeneas.Std.bind (mask inst rng v) fun q =>
+          Aeneas.Std.bind (mask inst q.2 (v' q.1)) fun r => Result.ok ((q.1, r.1), r.2))) =ᵈ
+    (do let y ← Crypto.mask v
+        let y' ← Crypto.mask (v' y)
+        pure (Result.ok (y, y'))) := by
+  simp only [mask_twice_eq_prog]
+  exact (h (maskTwiceProg v v') (maskTwiceProg_byteBound v v')).trans (maskTwiceProg_bridge v v')
 
 /-- `unmask pad masked` has the distribution of `Result.ok <$> Crypto.unmask pad masked`. -/
 theorem unmask_bridge (pad masked : U8) :
