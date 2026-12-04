@@ -22,12 +22,12 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-require((root / "lean-toolchain").read_text().strip() == "leanprover/lean4:v4.35.0",
+require((root / "lean-toolchain").read_text().strip() == "leanprover/lean4:v4.36.0",
         "Unexpected Lean toolchain")
 manifest = json.loads((root / "lake-manifest.json").read_text())
 expected = {
-    "VCVio": "2567392aabfcf1c29a8a7958e4f750829952d83f",
-    "aeneas": "da2b22e78d8fd5f076a902a5617c34038409fb79",
+    "VCVio": "8781becff83faa559bfd1f1abf376d6e3ecd8f2d",
+    "aeneas": "bdd300bddcc9704c6c46273d38478ed30af1c5f3",
 }
 for package in manifest["packages"]:
     name, rev = package["name"], package["rev"]
@@ -45,9 +45,9 @@ charon_pin = "".join(
     line.strip() for line in (root / ".lake/packages/aeneas/charon-pin").read_text().splitlines()
     if not line.startswith("#")
 )
-require(charon_pin == "40ca4ab6c10ecb7629320d6eccc0f41423fbe889", "Unexpected Charon pin")
-require(output(str(root / ".tools/aeneas/charon"), "version") == f"0.1.299 ({charon_pin})",
+require(charon_pin == "c15e066e00d7e4968a743d5095aa8e14e5a7c530", "Unexpected Charon pin")
+require(output(str(root / ".tools/aeneas/charon"), "version") == f"0.1.332 ({charon_pin})",
         "Charon binary does not match the Lean backend's pin")
 require(output(str(root / ".tools/aeneas/aeneas"), "-version") ==
-        "aeneas nightly-2026.10.26-da2b22e", "Unexpected Aeneas binary")
+        "aeneas nightly-2026.12.04-bdd300b", "Unexpected Aeneas binary")
 print("Lean dependency checkouts and extraction binary pins agree.")

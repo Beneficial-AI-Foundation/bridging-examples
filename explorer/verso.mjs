@@ -34,7 +34,7 @@ const fresh = path => {
 };
 const stale = files.filter(p => !fresh(p));
 const assetsDir = resolve(out, 'assets');
-if (!stale.length && existsSync(resolve(assetsDir, 'highlighting.js'))) {
+if (!stale.length && existsSync(resolve(assetsDir, 'docstring-probe.html'))) {
   console.log(`${files.length} Lean files rendered by Verso; all up to date.`);
   process.exit(0);
 }
@@ -42,9 +42,10 @@ if (!stale.length && existsSync(resolve(assetsDir, 'highlighting.js'))) {
 // Each run works in its own folder, so two runs at once cannot read each other's partial files.
 const tmp = resolve(out, `tmp-${process.pid}`);
 mkdirSync(tmp, { recursive: true });
-execFileSync('lake', ['build', 'subverso-extract-mod', 'Verso.Code.Highlighted', 'Verso.Code.Highlighted.WebAssets', 'SubVerso.Module'],
+execFileSync('lake', ['build', 'subverso-extract-mod', 'verso-render'],
   { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
 const extract = resolve(root, '.lake/packages/subverso/.lake/build/bin/subverso-extract-mod');
+const render = resolve(root, '.lake/build/bin/verso-render');
 const run = (command, args) => new Promise((done, fail) => {
   const child = spawn(command, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
@@ -66,9 +67,9 @@ try {
   }));
 
   // 2. One Lean process renders every export with Verso and writes Verso's stylesheet and scripts.
-  execFileSync('lake', ['env', 'lean', '--run', 'explorer/verso/Render.lean', '--assets', assetsDir,
+  execFileSync(render, ['--assets', assetsDir,
     ...stale.flatMap(p => [resolve(tmp, `${moduleOf(p)}.sv.json`), resolve(tmp, `${moduleOf(p)}.html.json`)])],
-    { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
+    { cwd: root, stdio: ['ignore', 'inherit', 'inherit'] });
 
   // 3. Cut the HTML into source lines. A file that changed while it was being rendered is left
   // for the next run.

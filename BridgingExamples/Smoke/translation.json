@@ -1,10 +1,10 @@
 {
-  "aeneas_version": "nightly-2026.10.26-da2b22e",
-  "charon_version": "0.1.299",
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
   "crate": "smoke",
   "functions": [
     {
-      "def_id": 19,
+      "def_id": 20,
       "lean_name": "smoke.identity_byte",
       "lean_file": "Smoke.lean",
       "rust_name": "smoke::identity_byte",

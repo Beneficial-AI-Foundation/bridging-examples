@@ -1,10 +1,10 @@
 {
-  "aeneas_version": "nightly-2026.10.26-da2b22e",
-  "charon_version": "0.1.299",
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
   "crate": "modular_masking",
   "functions": [
     {
-      "def_id": 19,
+      "def_id": 20,
       "lean_name": "modular_masking.sample_range",
       "lean_file": "ModularMasking.lean",
       "rust_name": "modular_masking::sample_range",
@@ -17,7 +17,7 @@
       "reducible": false
     },
     {
-      "def_id": 20,
+      "def_id": 21,
       "lean_name": "modular_masking.random_field",
       "lean_file": "ModularMasking.lean",
       "rust_name": "modular_masking::random_field",
@@ -30,7 +30,7 @@
       "reducible": false
     },
     {
-      "def_id": 21,
+      "def_id": 22,
       "lean_name": "modular_masking.field_mask",
       "lean_file": "ModularMasking.lean",
       "rust_name": "modular_masking::field_mask",
@@ -43,7 +43,7 @@
       "reducible": false
     },
     {
-      "def_id": 22,
+      "def_id": 23,
       "lean_name": "modular_masking.random_mask",
       "lean_file": "ModularMasking.lean",
       "rust_name": "modular_masking::random_mask",

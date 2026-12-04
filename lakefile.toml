@@ -7,17 +7,17 @@ defaultTargets = ["BridgingExamples", "Common"]
 [[require]]
 name = "verso"
 git = "https://github.com/leanprover/verso.git"
-rev = "01a09f320122475119588526857a07d218aef600"
+rev = "6674cf83c82a2c260bf5827d44e58f26568f7cbe"
 
 [[require]]
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio.git"
-rev = "2567392aabfcf1c29a8a7958e4f750829952d83f"
+rev = "8781becff83faa559bfd1f1abf376d6e3ecd8f2d"
 
 [[require]]
 name = "aeneas"
 git = "https://github.com/AeneasVerif/aeneas.git"
-rev = "da2b22e78d8fd5f076a902a5617c34038409fb79"
+rev = "bdd300bddcc9704c6c46273d38478ed30af1c5f3"
 subDir = "backends/lean"
 
 # One folder per example: the generated Aeneas.lean and the handwritten Spec, Crypto and Bridge,
@@ -30,3 +30,10 @@ globs = ["BridgingExamples.+"]
 [[lean_lib]]
 name = "Common"
 globs = ["Common.+"]
+
+# The explorer's Verso renderer. It is compiled because Verso renders docstrings with MD4Lean's
+# C Markdown parser, which `lean --run` cannot call.
+[[lean_exe]]
+name = "verso-render"
+srcDir = "explorer/verso"
+root = "Render"
