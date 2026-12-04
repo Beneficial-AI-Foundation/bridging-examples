@@ -53,6 +53,14 @@ theorem runProg_query {R α : Type} (fill : Fill R) (b : Slice U8) (f : Slice U8
       (fun q => Aeneas.Std.bind q.1 fun a => Result.ok (a, q.2)) = _
   simp only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
 
+/-- `Prod.fst <$> runProg fill p rng` is the result of the simulation of `p`, without the final
+state, with the nested `Result` flattened. -/
+theorem fst_runProg {R α : Type} (fill : Fill R) (p : OracleComp FillSpec (Result α)) (rng : R) :
+    Prod.fst <$> runProg fill p rng =
+      (Prod.fst <$> (simulateQ (fillImpl fill) p).run rng) >>= id := by
+  simp only [runProg, ← pure_tc_eq, ← bind_tc_eq, map_bind, bind_map_left, map_pure, bind_pure,
+    uncurry, id]
+
 /-- `unifImpl` answers the query `s` with a uniform byte vector of length `s.length`, sampled with
 fresh randomness for each query. The answer does not depend on the content of `s`. -/
 def unifImpl : QueryImpl FillSpec ProbComp := fun s => do
@@ -97,5 +105,18 @@ def IdealRng {R : Type} (fill : Fill R) (seed : ProbComp R) (n : ℕ) : Prop :=
     (do let rng ← seed
         pure (Prod.fst <$> runProg fill p rng)) =ᵈ
     simulateQ unifImpl p
+
+/-- If every program `p` with `ByteBound p n`, simulated with `fill` from a state drawn from
+`seed`, with the final state dropped, has the distribution of `Result.ok <$> simulateQ unifImpl p`,
+then `IdealRng fill seed n`. -/
+theorem idealRng_of_sim {R : Type} (fill : Fill R) (seed : ProbComp R) (n : ℕ)
+    (h : ∀ {β : Type} (p : OracleComp FillSpec β), ByteBound p n →
+      (do let rng ← seed
+          pure (Prod.fst <$> (simulateQ (fillImpl fill) p).run rng)) =ᵈ
+      (Result.ok <$> simulateQ unifImpl p)) :
+    IdealRng fill seed n := by
+  intro α p hp
+  simp only [fst_runProg]
+  simpa [map_bind] using (h p hp).map (fun r => r >>= id)
 
 end BridgingExamples.Oracle
