@@ -1,0 +1,50 @@
+{
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
+  "crate": "mask_pair",
+  "functions": [
+    {
+      "def_id": 20,
+      "lean_name": "mask_pair.mask",
+      "lean_file": "MaskPair.lean",
+      "rust_name": "mask_pair::mask",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 6, "end_line": 10 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 21,
+      "lean_name": "mask_pair.mask_pair",
+      "lean_file": "MaskPair.lean",
+      "rust_name": "mask_pair::mask_pair",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 15, "end_line": 19 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    }
+  ],
+  "types": [],
+  "globals": [],
+  "trait_decls": [
+    {
+      "def_id": 5,
+      "lean_name": "mask_pair.rand_core.RngCore",
+      "lean_file": "MaskPair.lean",
+      "rust_name": "rand_core::RngCore",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs",
+        "begin_line": 130,
+        "end_line": 130
+      }
+    }
+  ],
+  "trait_impls": []
+}
