@@ -1,10 +1,10 @@
 {
-  "aeneas_version": "nightly-2026.10.26-da2b22e",
-  "charon_version": "0.1.299",
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
   "crate": "etm",
   "functions": [
     {
-      "def_id": 19,
+      "def_id": 20,
       "lean_name": "etm.keygen",
       "lean_file": "Etm.lean",
       "rust_name": "etm::keygen",
@@ -17,7 +17,7 @@
       "reducible": false
     },
     {
-      "def_id": 20,
+      "def_id": 21,
       "lean_name": "etm.encrypt",
       "lean_file": "Etm.lean",
       "rust_name": "etm::encrypt",
@@ -30,7 +30,7 @@
       "reducible": false
     },
     {
-      "def_id": 21,
+      "def_id": 22,
       "lean_name": "etm.decrypt",
       "lean_file": "Etm.lean",
       "rust_name": "etm::decrypt",

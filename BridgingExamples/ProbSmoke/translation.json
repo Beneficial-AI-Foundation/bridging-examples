@@ -1,10 +1,10 @@
 {
-  "aeneas_version": "nightly-2026.10.26-da2b22e",
-  "charon_version": "0.1.299",
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
   "crate": "prob_smoke",
   "functions": [
     {
-      "def_id": 19,
+      "def_id": 20,
       "lean_name": "prob_smoke.fill_random",
       "lean_file": "ProbSmoke.lean",
       "rust_name": "prob_smoke::fill_random",

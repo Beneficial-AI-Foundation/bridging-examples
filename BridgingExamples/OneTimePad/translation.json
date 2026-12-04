@@ -1,10 +1,10 @@
 {
-  "aeneas_version": "nightly-2026.10.26-da2b22e",
-  "charon_version": "0.1.299",
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
   "crate": "one_time_pad",
   "functions": [
     {
-      "def_id": 19,
+      "def_id": 20,
       "lean_name": "one_time_pad.keygen",
       "lean_file": "OneTimePad.lean",
       "rust_name": "one_time_pad::keygen",
@@ -17,7 +17,7 @@
       "reducible": false
     },
     {
-      "def_id": 20,
+      "def_id": 21,
       "lean_name": "one_time_pad.encrypt_loop.body",
       "lean_file": "OneTimePad.lean",
       "rust_name": "one_time_pad::encrypt",
@@ -32,7 +32,7 @@
       "parent_lean_name": "one_time_pad.encrypt"
     },
     {
-      "def_id": 20,
+      "def_id": 21,
       "lean_name": "one_time_pad.encrypt_loop",
       "lean_file": "OneTimePad.lean",
       "rust_name": "one_time_pad::encrypt",
@@ -47,7 +47,7 @@
       "parent_lean_name": "one_time_pad.encrypt"
     },
     {
-      "def_id": 20,
+      "def_id": 21,
       "lean_name": "one_time_pad.encrypt",
       "lean_file": "OneTimePad.lean",
       "rust_name": "one_time_pad::encrypt",
@@ -60,7 +60,7 @@
       "reducible": false
     },
     {
-      "def_id": 21,
+      "def_id": 22,
       "lean_name": "one_time_pad.decrypt",
       "lean_file": "OneTimePad.lean",
       "rust_name": "one_time_pad::decrypt",

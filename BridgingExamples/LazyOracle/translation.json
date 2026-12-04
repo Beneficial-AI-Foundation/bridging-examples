@@ -1,10 +1,10 @@
 {
-  "aeneas_version": "nightly-2026.10.26-da2b22e",
-  "charon_version": "0.1.299",
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
   "crate": "lazy_oracle",
   "functions": [
     {
-      "def_id": 20,
+      "def_id": 21,
       "lean_name": "lazy_oracle.LazyOracle.new",
       "lean_file": "LazyOracle.lean",
       "rust_name": "lazy_oracle::{lazy_oracle::LazyOracle}::new",
@@ -17,7 +17,7 @@
       "reducible": false
     },
     {
-      "def_id": 21,
+      "def_id": 22,
       "lean_name": "lazy_oracle.LazyOracle.query",
       "lean_file": "LazyOracle.lean",
       "rust_name": "lazy_oracle::{lazy_oracle::LazyOracle}::query",
@@ -30,7 +30,7 @@
       "reducible": false
     },
     {
-      "def_id": 22,
+      "def_id": 23,
       "lean_name": "lazy_oracle.TwoByteRng.new",
       "lean_file": "LazyOracle.lean",
       "rust_name": "lazy_oracle::{lazy_oracle::TwoByteRng}::new",
@@ -43,7 +43,7 @@
       "reducible": false
     },
     {
-      "def_id": 23,
+      "def_id": 24,
       "lean_name": "lazy_oracle.TwoByteRng.Insts.Lazy_oracleByteRng.next_u8",
       "lean_file": "LazyOracle.lean",
       "rust_name": "lazy_oracle::{impl lazy_oracle::ByteRng for lazy_oracle::TwoByteRng}::next_u8",

@@ -7,21 +7,21 @@ cd "$BRIDGE_ROOT"
 
 # These assets and SHA-256 digests belong to the pinned GitHub release below.
 # Keep the Rust host target aligned with the extraction binaries.
-tag=nightly-2026.10.26-da2b22e
+tag=nightly-2026.12.04-bdd300b
 case "$(uname -s)/$(uname -m)" in
   Linux/x86_64)
     asset=aeneas-linux-x86_64.tar.gz
-    digest=5ee16f90e4e2594351f3db7d248e31d87e6cf1c6918ca9658bfa3664d0f9c1a3
+    digest=6cba7e7f82ac6b013419de71f91c769463ad94729e56fb0f9f784cbd5308174d
     rust_host=x86_64-unknown-linux-gnu
     ;;
   Linux/aarch64|Linux/arm64)
     asset=aeneas-linux-aarch64.tar.gz
-    digest=441c7e5c0c26b100e8eb8ef39f4ea8d292446762a0e1a3cb2dc7742cbcafcdcc
+    digest=4eb4a3a79fb09be7754cd2f13e0c4acf76ed848c56b62de2b78bbb5316789685
     rust_host=aarch64-unknown-linux-gnu
     ;;
   Darwin/arm64|Darwin/aarch64)
     asset=aeneas-macos-aarch64.tar.gz
-    digest=c118da207514dfb42cedeb36da60c9a34986004bf94a609aec2619da443060f3
+    digest=5c82da3ed0fa2bb803f8581bfb73c977249c232ebf8cb823c17c4623cc9e963d
     rust_host=aarch64-apple-darwin
     ;;
   *)
@@ -64,7 +64,7 @@ print("Extraction archive SHA-256 verified.")
 PYHASH
 tar -xzf "$archive" -C .tools/aeneas
 test "$(aeneas -version)" = "aeneas $tag"
-test "$(charon version)" = '0.1.299 (40ca4ab6c10ecb7629320d6eccc0f41423fbe889)'
+test "$(charon version)" = '0.1.332 (c15e066e00d7e4968a743d5095aa8e14e5a7c530)'
 test "$(charon toolchain-version)" = "$RUSTUP_TOOLCHAIN"
 
 if [[ ! -x "$CARGO_HOME/bin/rustup" ]]; then
