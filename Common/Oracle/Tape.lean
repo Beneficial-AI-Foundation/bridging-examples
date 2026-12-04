@@ -106,18 +106,8 @@ theorem tape_sim {β : Type} (p : OracleComp FillSpec β) :
     exact EvalDistEq.bind_right _ fun a => ih _ _ (hk _)
 
 /-- A uniform tape of `n` bytes satisfies `IdealRng` with the budget `n`. -/
-theorem idealRng_tape (n : ℕ) : IdealRng tapeFill (tapeSeed n) n := by
-  intro α p hp
-  have e : ∀ t, Prod.fst <$> runProg tapeFill p t =
-      (Prod.fst <$> (simulateQ (fillImpl tapeFill) p).run t) >>= id := by
-    intro t
-    have hok : ∀ {γ : Type} (x : γ), Result.ok x = pure x := fun _ => rfl
-    have hbind : ∀ {γ δ : Type} (x : Result γ) (f : γ → Result δ),
-        Aeneas.Std.bind x f = x >>= f := fun _ _ => rfl
-    simp only [runProg, hok, hbind, map_bind, bind_map_left, map_pure, bind_pure, uncurry,
-      id]
-  have h := (tape_sim p n hp).map (fun r => r >>= id)
-  simp only [tapeSeed, e, bind_map_left]
-  simpa [map_bind] using h
+theorem idealRng_tape (n : ℕ) : IdealRng tapeFill (tapeSeed n) n :=
+  idealRng_of_sim _ _ n fun p hp => by
+    simpa only [tapeSeed, bind_map_left] using tape_sim p n hp
 
 end BridgingExamples.Oracle
