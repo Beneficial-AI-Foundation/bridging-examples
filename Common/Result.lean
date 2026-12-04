@@ -53,6 +53,14 @@ theorem returns {α : Type} {m : Aeneas.Std.Result α} {p : α → Prop} (h : Ae
   | fail e => simp at h
   | div => simp at h
 
+/-- If `k a` returns `g a` for every `a : α`, then `x >>= k` is `g <$> x` for every result `x`:
+success, failure or divergence. -/
+theorem bind_eq_map_of_spec {α β : Type} (x : Aeneas.Std.Result α) {k : α → Aeneas.Std.Result β}
+    {g : α → β} (h : ∀ a, Aeneas.Std.WP.spec (k a) (· = g a)) : Aeneas.Std.bind x k = g <$> x := by
+  refine congrArg (Aeneas.Std.bind x) (funext fun a => ?_)
+  obtain ⟨_, hk, rfl⟩ := returns (h a)
+  exact hk
+
 /-- Use all result events when comparing output distributions. -/
 instance {α : Type} : MeasurableSpace (Aeneas.Std.Result α) := ⊤
 
