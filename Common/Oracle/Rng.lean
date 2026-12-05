@@ -39,6 +39,20 @@ def runProg {R α : Type} (fill : Fill R) (p : OracleComp FillSpec (Result α)) 
   let a ← r
   Result.ok (a, rng1)
 
+/-- `runProg fill (Result.ok <$> p) rng` is the simulation of `p` with `fill`, run from `rng`. -/
+theorem runProg_ok_map {R α : Type} (fill : Fill R) (p : OracleComp FillSpec α) (rng : R) :
+    runProg fill (Result.ok <$> p) rng = (simulateQ (fillImpl fill) p).run rng := by
+  simp [runProg, ← pure_tc_eq, ← bind_tc_eq, bind_map_left]
+
+/-- The simulation with `fill` of the query `s` followed by `f`, run from `rng`, is `fill rng s`
+with its answer `(rng1, b)` mapped to `(f b, rng1)`. -/
+theorem run_query_map {R α : Type} (fill : Fill R) (s : Slice U8) (f : Slice U8 → α) (rng : R) :
+    (simulateQ (fillImpl fill)
+        (f <$> (liftM (FillSpec.query s) : OracleComp FillSpec _))).run rng =
+      (fun p => (f p.2, p.1)) <$> fill rng s := by
+  simp only [simulateQ_map, simulateQ_spec_query, StateT.run_map]
+  exact Functor.map_map _ _ _
+
 /-- `runProg` on one query `b` followed by `f`: call `fill rng b`, then run `f` on the answer. -/
 theorem runProg_query {R α : Type} (fill : Fill R) (b : Slice U8) (f : Slice U8 → Result α)
     (rng : R) :
@@ -47,20 +61,15 @@ theorem runProg_query {R α : Type} (fill : Fill R) (b : Slice U8) (f : Slice U8
         return f x) rng =
       Aeneas.Std.bind (fill rng b) fun p =>
         Aeneas.Std.bind (f p.2) fun a => Result.ok (a, p.1) := by
-  simp only [runProg, simulateQ_bind, simulateQ_spec_query, simulateQ_pure]
-  show Aeneas.Std.bind (Aeneas.Std.bind (Aeneas.Std.bind (fill rng b)
-      fun p => Result.ok (p.2, p.1)) fun q => Result.ok (f q.1, q.2))
-      (fun q => Aeneas.Std.bind q.1 fun a => Result.ok (a, q.2)) = _
-  simp only [Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok]
+  simp only [runProg, bind_pure_comp, run_query_map]
+  rw [← bind_tc_eq, bind_map_left]
+  rfl
 
 /-- `unifImpl` answers the query `s` with a uniform byte vector of length `s.length`, sampled with
 fresh randomness for each query. The answer does not depend on the content of `s`. -/
 def unifImpl : QueryImpl FillSpec ProbComp := fun s => do
   let v ← $ᵗ (List.Vector U8 s.length)
   pure (sliceOfVector s v)
-
-/-- The stateless generator that answers every query with `b`. -/
-def constFill (b : Slice U8) : Fill Unit := fun _ _ => Result.ok ((), b)
 
 /-- `ByteBound p n`: on every path, the queries of `p` ask for at most `n` bytes in total. The
 query `s` asks for `s.length` bytes. -/

@@ -1,4 +1,4 @@
-import BridgingExamples.ByteMask.Entropy.Spec
+import BridgingExamples.ByteMask.Spec
 import BridgingExamples.ByteMask.Entropy.Crypto
 import Common.Correspondence
 import Common.Metadata
@@ -54,30 +54,16 @@ theorem mask_bridge {R : Type} (rngCore : rand_core.RngCore R) (statesRng : ℕ 
       let (masked, n') ← Crypto.mask n value
       let stateRng ← statesRng n'
       pure (Result.ok (masked, stateRng))) := by
-  -- The one-byte buffer that `byte_mask.mask` and `Crypto.mask` pass to `fill_bytes`.
-  set buffer := (Array.repeat 1#usize 0#u8).to_slice with hbuffer
-  have hlen : buffer.length = 1 := by rw [hbuffer, Array.length_to_slice]; rfl
-  -- For every generator, `byte_mask.mask` is its `fill_bytes` call followed by the rest of its
-  -- extracted body.
-  have hmask : ∀ stateRng, byte_mask.mask rngCore stateRng value =
-      rngCore.fill_bytes stateRng buffer >>= fun filled =>
-        (Array.index_usize (Array.from_slice (Array.repeat 1#usize 0#u8) filled.2) 0#usize)
-          >>= fun pad => Result.ok ((pad, value ^^^ pad), filled.1) := by
-    intro stateRng
-    simp only [mask, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq, hbuffer]; rfl
-  simp only [hmask, Crypto.mask, ← hbuffer]
+  simp only [Spec.mask_eq_map, Crypto.mask]
   -- `byte_mask.mask` needs one byte, the length of the buffer.
-  refine (bind_call (h n buffer (by rw [hlen]; exact hn)) _).trans ?_
+  refine (bind_call (h n Spec.padBuf hn) _).trans ?_
   simp only [Crypto.fill_bytes, bind_assoc, pure_bind, bind_tc_ok]
   -- The uniform bytes fill the one-byte buffer, so they are a single byte.
-  refine EvalDistEq.bind_right _ fun bytes => ?_
-  obtain ⟨list, hlist⟩ := bytes
-  have hlist1 := hlist
-  rw [hlen] at hlist1
-  match list, hlist1 with
-  | [byte], _ => simp [Array.from_slice, Array.index_usize, sliceOfVector, hlen]
+  refine EvalDistEq.bind_right _ fun (w : List.Vector U8 1) => ?_
+  simp [Spec.maskOut, Spec.padOf, Spec.padBuf, sliceOfVector]
 
-/-- `byte_mask.unmask` returns what `Crypto.unmask` returns. -/
+/-- `byte_mask.unmask pad masked` has the distribution of
+`Result.ok <$> Crypto.unmask pad masked`. -/
 theorem unmask_bridge (pad masked : U8) :
     (pure (byte_mask.unmask pad masked) : ProbComp _)
     =ᵈ
