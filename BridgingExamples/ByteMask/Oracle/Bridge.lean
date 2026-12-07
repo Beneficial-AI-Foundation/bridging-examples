@@ -60,8 +60,9 @@ theorem mask_eq_prog {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8) 
 theorem maskProg_byteBound (v : U8) : ByteBound (Result.ok <$> maskProg v) 1 := by
   simp [ByteBound, maskProg_eq_map, padBuf]
 
-/-- Run with `unifImpl`, `maskProg v` has the distribution of `Crypto.mask v`. -/
-@[bridge_for mask]
+/-- Run with `unifImpl`, `maskProg v` has the distribution of `Crypto.mask v`. This theorem is
+about the model only. `mask_bridge` combines it with `mask_eq_prog` to state the distribution of
+the extracted `mask`. -/
 theorem maskProg_bridge (v : U8) : simulateQ unifImpl (maskProg v) =ᵈ Crypto.mask v := by
   change (uniformSample (List.Vector U8 1) >>= fun w =>
     pure (maskOut v (sliceOfVector padBuf w))) =ᵈ _
@@ -83,9 +84,10 @@ def rand_core.RngCore.fill_bytes_assumption {R : Type} (inst : rand_core.RngCore
         pure (Prod.fst <$> runProg inst.fill_bytes p rng)) =ᵈ
     simulateQ unifImpl p
 
-/-- If `fill_bytes_assumption inst seed 1`, then `mask inst rng v`, with `rng` sampled by `seed`
-and the final state dropped, has the distribution of `Result.ok <$> Crypto.mask v`. The theorem
-covers one call of `mask`. -/
+/-- The bridge theorem for the extracted `mask`. If `fill_bytes_assumption inst seed 1`, then
+`mask inst rng v`, with `rng` sampled by `seed` and the final state dropped, has the distribution
+of `Result.ok <$> Crypto.mask v`. The proof combines `mask_eq_prog` and `maskProg_bridge`. The
+theorem covers one call of `mask`. -/
 theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
     (h : rand_core.RngCore.fill_bytes_assumption inst seed 1) (v : U8) :
     (do let rng ← seed
