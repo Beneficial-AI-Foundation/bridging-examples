@@ -1,0 +1,10 @@
+{
+  "crate": "mask_pair",
+  "sha256": {
+    "BridgingExamples/MaskPair/rust/Cargo.lock": "06086229c4294a297577d7bd56bc79f9581782d5ec6552b0cc18edde38152295",
+    "BridgingExamples/MaskPair/rust/Cargo.toml": "d104d14be286601f436083b8c8392af1fc6c2669d1cc7cf3825a4b9fac25eb00",
+    "BridgingExamples/MaskPair/rust/src/lib.rs": "ff3a54021a6989e71b9e0a4682be834193fc90d3eae8a5e284819022acd831e0",
+    "BridgingExamples/MaskPair/Aeneas.lean": "e8df0fb369d3fedc40c40dee0933985e691a0bc094fe5d1157526525ed97ec0a",
+    "BridgingExamples/MaskPair/translation.json": "c455c828b1ac846768d257eafc8e9a21fc0f764f6968e40b36de733a780dbfee"
+  }
+}
