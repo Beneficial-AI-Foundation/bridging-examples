@@ -36,7 +36,9 @@ showed them as the specs of `mask`. It now shows `mask_eq_map`, which has `@[spe
 
 In the Oracle bridge, `maskProg` now has the type `OracleComp FillSpec (U8 × U8)`, with no
 `Result` inside. The definitions `constRng`, `maskRest` and `constFill` and the lemma
-`maskRest_of_val` are gone. `mask_eq_prog` is one rewrite with `mask_eq_map` and two generic
+`maskRest_of_val` are gone. `maskProg` follows `Crypto.mask` line by line, with the query in place
+of the uniform sample. The lemma `maskProg_eq_map` restates it as `maskOut v` mapped over the
+query. `mask_eq_prog` is one rewrite with `mask_eq_map`, `maskProg_eq_map` and two generic
 lemmas in `Common/Oracle/Rng.lean`: `run_query_map` (the simulation of one query followed by a
 function) and `runProg_ok_map` (`runProg` on `Result.ok <$> p` is the simulation of `p`).
 `maskProg_bridge` now states the distribution of `Crypto.mask v`, and `mask_bridge` adds
@@ -61,14 +63,14 @@ lines.
 | Part | Before | After |
 | --- | --- | --- |
 | Spec of `mask` | 7 (two `mask_spec`) | 5 (`mask_eq_map`, `padOf`, `maskOut`) |
-| Oracle: definitions | 10 (`constRng`, `maskRest`, `maskProg`) | 2 (`maskProg`) |
-| Oracle: `mask_eq_prog` and `maskRest_of_val` | 6 | 1 |
+| Oracle: definitions | 10 (`constRng`, `maskRest`, `maskProg`) | 4 (`maskProg`) |
+| Oracle: `mask_eq_prog` with `maskRest_of_val` (before) or `maskProg_eq_map` (after) | 6 | 3 |
 | Oracle: `maskProg_bridge` and `head_bijective` | 22 | 7 |
 | Entropy: `mask_bridge` | 22 | 7 |
 | Generic lemmas in `Common/` | 6 (`constFill`, `runProg_query`) | 9 (4 lemmas, `runProg_query` included) |
 
-By file, the ByteMask Spec and Bridge files go from 287 to 205 lines: `Oracle/Bridge.lean` from 132
-to 90, `Entropy/Bridge.lean` from 89 to 75, and the two Spec files (66 lines) become one of 40
+By file, the ByteMask Spec and Bridge files go from 287 to 220 lines: `Oracle/Bridge.lean` from 132
+to 105, `Entropy/Bridge.lean` from 89 to 75, and the two Spec files (66 lines) become one of 40
 lines. The other ByteMask Lean files do not change.
 
 The generic lemmas pay off when calls are composed. In the closed PR #22, the Oracle reduction for

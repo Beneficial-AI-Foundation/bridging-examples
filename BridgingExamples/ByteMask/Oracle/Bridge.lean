@@ -33,9 +33,19 @@ open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle byte_mask.Spec O
 
 /-! ## `mask` as an oracle program -/
 
-/-- `mask` as an oracle program: one query for `padBuf`, then `maskOut v` on the answer. -/
-def maskProg (v : U8) : OracleComp FillSpec (U8 × U8) :=
-  maskOut v <$> (liftM (FillSpec.query padBuf) : OracleComp FillSpec _)
+/-- `mask` as an oracle program. It asks the oracle once to fill `padBuf`, the one-byte zero buffer
+that `mask` passes to `fill_bytes`. From the answer `b`, it reads the pad `padOf b` and returns the
+pad and `v ^^^ pad`. This is `Crypto.mask v`, with the query in place of the uniform sample. -/
+def maskProg (v : U8) : OracleComp FillSpec (U8 × U8) := do
+  let b ← (liftM (FillSpec.query padBuf) : OracleComp FillSpec _)
+  let pad := padOf b
+  pure (pad, v ^^^ pad)
+
+/-- `maskProg v` is `maskOut v` applied to the answer of the query. -/
+theorem maskProg_eq_map (v : U8) :
+    maskProg v = maskOut v <$> (liftM (FillSpec.query padBuf) : OracleComp FillSpec _) := by
+  simp only [maskProg, map_eq_bind_pure_comp]
+  rfl
 
 /-- For every generator `inst` and state `rng`, `mask inst rng v` is `Result.ok <$> maskProg v`
 run with `inst.fill_bytes` from `rng`. Both sides are `Result` values. If `fill_bytes` fails or
@@ -44,11 +54,11 @@ state. -/
 @[bridge_for mask]
 theorem mask_eq_prog {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8) :
     mask inst rng v = runProg inst.fill_bytes (Result.ok <$> maskProg v) rng := by
-  rw [runProg_ok_map, mask_eq_map, maskProg, run_query_map]
+  rw [runProg_ok_map, mask_eq_map, maskProg_eq_map, run_query_map]
 
 /-- `Result.ok <$> maskProg v` asks for at most one byte. -/
 theorem maskProg_byteBound (v : U8) : ByteBound (Result.ok <$> maskProg v) 1 := by
-  simp [ByteBound, maskProg, padBuf]
+  simp [ByteBound, maskProg_eq_map, padBuf]
 
 /-- Run with `unifImpl`, `maskProg v` has the distribution of `Crypto.mask v`. -/
 @[bridge_for mask]
