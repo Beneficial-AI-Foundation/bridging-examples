@@ -54,7 +54,7 @@ theorem mask_bridge {R : Type} (rngCore : rand_core.RngCore R) (statesRng : ℕ 
       let (masked, n') ← Crypto.mask n value
       let stateRng ← statesRng n'
       pure (Result.ok (masked, stateRng))) := by
-  simp only [Spec.mask_eq_map, Crypto.mask]
+  simp only [Spec.mask_spec, Crypto.mask]
   -- `byte_mask.mask` needs one byte, the length of the buffer.
   refine (bind_call (h n Spec.padBuf hn) _).trans ?_
   simp only [Crypto.fill_bytes, bind_assoc, pure_bind, bind_tc_ok]

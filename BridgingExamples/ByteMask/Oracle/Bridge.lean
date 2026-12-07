@@ -54,7 +54,7 @@ state. -/
 @[bridge_for mask]
 theorem mask_eq_prog {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8) :
     mask inst rng v = runProg inst.fill_bytes (Result.ok <$> maskProg v) rng := by
-  rw [runProg_ok_map, mask_eq_map, maskProg_eq_map, run_query_map]
+  rw [runProg_ok_map, mask_spec, maskProg_eq_map, run_query_map]
 
 /-- `Result.ok <$> maskProg v` asks for at most one byte. -/
 theorem maskProg_byteBound (v : U8) : ByteBound (Result.ok <$> maskProg v) 1 := by

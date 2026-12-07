@@ -18,7 +18,8 @@ open Aeneas Aeneas.Std OracleSpec OracleComp
 
 /-- The oracle of `fill_bytes`. A query is a buffer, and its answer is the filled buffer. The
 type does not relate the lengths of a query and its answer. In Rust, `fill_bytes` writes into its
-argument, so the length cannot change, but the Aeneas model returns a new slice. -/
+argument, so the length cannot change, but the Aeneas model returns a new slice. See
+https://github.com/AeneasVerif/aeneas/issues/1566. -/
 abbrev FillSpec : OracleSpec (Slice U8) := Slice U8 →ₒ Slice U8
 
 /-- The method `fill_bytes` of a generator with state type `R`. -/
