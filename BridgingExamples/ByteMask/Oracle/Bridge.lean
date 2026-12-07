@@ -10,8 +10,11 @@ import Common.Oracle.Tape
 Aeneas extracts `mask` as a deterministic function of a generator `inst : RngCore R` and a state
 `rng : R`. The bridge to `Crypto.mask` has three steps.
 
-1. `mask_eq_prog`: `mask` is the oracle program `Result.ok <$> maskProg v`, run with
-   `inst.fill_bytes`, for every generator, with the final state, failures and divergence.
+1. `mask_eq_prog`: for every generator `inst` and state `rng`, `mask inst rng v` is equal to
+   `runProg inst.fill_bytes (Result.ok <$> maskProg v) rng`. Both sides are `Result` values, so the
+   equality covers every outcome of `fill_bytes`: an answer with its new state, a failure or a
+   divergence. `runProg` takes only programs that return a `Result`, so `maskProg v` is wrapped in
+   `Result.ok`.
 2. `maskProg_bridge`: `maskProg`, run with uniform bytes (`unifImpl`), has the distribution of
    `Crypto.mask v`.
 3. `mask_bridge`: under `fill_bytes_assumption`, the extracted `mask`, run from a sampled state
@@ -35,7 +38,9 @@ def maskProg (v : U8) : OracleComp FillSpec (U8 × U8) :=
   maskOut v <$> (liftM (FillSpec.query padBuf) : OracleComp FillSpec _)
 
 /-- For every generator `inst` and state `rng`, `mask inst rng v` is `Result.ok <$> maskProg v`
-run with `inst.fill_bytes` from `rng`, final state, failures and divergence included. -/
+run with `inst.fill_bytes` from `rng`. Both sides are `Result` values. If `fill_bytes` fails or
+diverges, both sides return that failure or divergence. Otherwise both return the same value and
+state. -/
 @[bridge_for mask]
 theorem mask_eq_prog {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8) :
     mask inst rng v = runProg inst.fill_bytes (Result.ok <$> maskProg v) rng := by
