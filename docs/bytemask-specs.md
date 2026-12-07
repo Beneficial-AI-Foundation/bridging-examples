@@ -1,8 +1,9 @@
 # A spec of `mask` for the ByteMask bridges
 
 This note reports a change to the program side of the ByteMask Oracle and Entropy bridges. Both
-bridges now use one spec of `mask` in the demonic style. A demonic spec quantifies over every
-answer of a call that the code does not control. Here that call is `fill_bytes`.
+bridges now use one spec of `mask`: an equality that gives the result of `mask` for every
+generator and every result of its `fill_bytes` call. Its proof uses a Hoare triple for the code
+after the call, for every answer of the call.
 
 ## What changed
 
@@ -82,8 +83,8 @@ The gain comes from the shape of the spec, not from `step`: the proof of `mask_e
 function of the answer of `fill_bytes`, mapped over that call. Then the oracle program has no
 `Result` layer, and a composite needs no case split on `Result`.
 
-A demonic spec alone does not give the distribution. A triple such as "the result is
-`((pad, v ^^^ pad), rng1)` for some pad and state" also holds for a generator whose `fill_bytes`
+A spec that holds for every generator does not give the distribution alone. A triple such as
+"the result is `((pad, v ^^^ pad), rng1)` for some pad and state" also holds for a generator whose `fill_bytes`
 always writes the same byte `c`. The pad of that generator is a point mass, and the pad of
 `Crypto.mask` is uniform. `mask_eq_map` holds for every generator too. So the equality to a model
 (`mask_eq_prog`), the assumption on the generator (`fill_bytes_assumption`) and the distribution of
