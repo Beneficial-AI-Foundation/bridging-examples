@@ -54,7 +54,12 @@ theorem returns {α : Type} {m : Aeneas.Std.Result α} {p : α → Prop} (h : Ae
   | div => simp at h
 
 /-- If `k a` returns `g a` for every `a : α`, then `x >>= k` is `g <$> x` for every result `x`:
-success, failure or divergence. -/
+success, failure or divergence.
+
+Use it for the spec of a function that makes one external call `x` and then runs code `k` that
+always returns. The spec then states the function as `g` mapped over the call, for every outcome
+of the call (see `byte_mask.Spec.mask_spec`). If `k` can fail or diverge, no such `g` exists, and
+the spec must keep the `Result` of `k`. -/
 theorem bind_eq_map_of_spec {α β : Type} (x : Aeneas.Std.Result α) {k : α → Aeneas.Std.Result β}
     {g : α → β} (h : ∀ a, Aeneas.Std.WP.spec (k a) (· = g a)) : Aeneas.Std.bind x k = g <$> x := by
   refine congrArg (Aeneas.Std.bind x) (funext fun a => ?_)
