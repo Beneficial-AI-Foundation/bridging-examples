@@ -12,7 +12,7 @@ export const walk = dir => existsSync(dir) ? readdirSync(dir, { withFileTypes: t
 
 // Examples from simple to complex: the order of the overview page, the example picker, and the
 // README. An example that is not listed comes last, by folder name.
-const order = ['Smoke', 'ProbSmoke', 'ByteMask', 'Commitment', 'ModularMasking', 'EtM', 'OneTimePad', 'LazyOracle'];
+const order = ['Smoke', 'ProbSmoke', 'ByteMask', 'MaskPair', 'Commitment', 'ModularMasking', 'EtM', 'OneTimePad', 'LazyOracle'];
 const rank = id => order.includes(id) ? order.indexOf(id) : order.length;
 
 /** An example is a folder `BridgingExamples/<Name>/` with a Rust crate in `rust/`. Its generated Lean is
