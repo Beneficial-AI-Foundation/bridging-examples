@@ -9,7 +9,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::from_seed",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 52, "end_line": 56 },
+      "source": { "file": "src/lib.rs", "begin_line": 55, "end_line": 59 },
       "is_opaque": false,
       "can_fail": true,
       "can_diverge": false,
@@ -22,7 +22,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk1",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 59, "end_line": 64 },
+      "source": { "file": "src/lib.rs", "begin_line": 62, "end_line": 67 },
       "is_opaque": false,
       "can_fail": true,
       "can_diverge": false,
@@ -35,7 +35,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk2",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 67, "end_line": 75 },
+      "source": { "file": "src/lib.rs", "begin_line": 70, "end_line": 78 },
       "is_opaque": false,
       "can_fail": true,
       "can_diverge": false,
@@ -48,7 +48,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::sk",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 78, "end_line": 80 },
+      "source": { "file": "src/lib.rs", "begin_line": 81, "end_line": 83 },
       "is_opaque": false,
       "can_fail": true,
       "can_diverge": false,
@@ -61,7 +61,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::generate",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 93, "end_line": 102 },
+      "source": { "file": "src/lib.rs", "begin_line": 96, "end_line": 105 },
       "is_opaque": false,
       "can_fail": true,
       "can_diverge": false,
@@ -76,7 +76,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::KeyPairCompressedBytes",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 37, "end_line": 39 }
+      "source": { "file": "src/lib.rs", "begin_line": 40, "end_line": 42 }
     },
     {
       "def_id": 9,
@@ -84,7 +84,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::Keys",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 83, "end_line": 87 }
+      "source": { "file": "src/lib.rs", "begin_line": 86, "end_line": 90 }
     }
   ],
   "globals": [
@@ -139,7 +139,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk1::START",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 62, "end_line": 62 },
+      "source": { "file": "src/lib.rs", "begin_line": 65, "end_line": 65 },
       "can_fail": true
     },
     {
@@ -148,7 +148,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk2::START",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 70, "end_line": 70 },
+      "source": { "file": "src/lib.rs", "begin_line": 73, "end_line": 73 },
       "can_fail": false
     }
   ],
@@ -195,7 +195,7 @@
       "lean_file": "MlkemGenerate.lean",
       "rust_name": "mlkem_generate::FromSeed",
       "is_local": true,
-      "source": { "file": "src/lib.rs", "begin_line": 45, "end_line": 48 }
+      "source": { "file": "src/lib.rs", "begin_line": 48, "end_line": 51 }
     }
   ],
   "trait_impls": []

@@ -34,6 +34,9 @@ pub type DecapsulationKey = Vec<u8>;
 /// An encoded, compressed, incremental key pair.
 ///
 /// Layout: dk | (t | ⍴) | H(ek) | z
+///
+/// The two lines above are libcrux's. In this crate, `value` is the result of `K::from_seed`,
+/// and the crate does not check that it has this layout.
 pub struct KeyPairCompressedBytes {
     value: [u8; SECRET_KEY_SIZE],
 }

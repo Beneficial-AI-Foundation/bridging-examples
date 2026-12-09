@@ -163,9 +163,9 @@ Neither bridge is written yet.
   this is a constant generator of type `rand.rng.Rng Unit`. The premise drops the final
   generator state. In spqr's protocol code, `generate` and `encaps1` are called in
   different send steps (`src/v1/unchunked/send_ek.rs` and `send_ct.rs`), and each step takes a
-  generator from its caller. spqr's tests pass one generator to both: the round-trip test in
-  `incremental_mlkem768.rs`, and `balanced_healing` in `src/v1.rs`, which passes one generator
-  to both parties through `src/test/orchestrator.rs`. A bridge for two calls on one generator is
+  generator from its caller. Some of spqr's tests pass one generator to both, for example the
+  round-trip test in `incremental_mlkem768.rs`, and `balanced_healing` in `src/v1.rs`, which
+  passes one generator to both parties through `src/test/orchestrator.rs`. A bridge for two calls on one generator is
   one oracle program with a budget of 64 + 32 bytes. These tests use OsRng, which neither
   premise describes (see "Limitations").
 - Entropy (ByteMask `Entropy/Bridge.lean`). The premise tracks the final state as
