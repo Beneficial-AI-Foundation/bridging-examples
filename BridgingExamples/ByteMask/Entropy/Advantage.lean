@@ -119,19 +119,19 @@ theorem mask_comp_bridge {R : Type} (rngCore : rand_core.RngCore R) (statesRng :
 
 /-! ## The limit: a state that reveals the last output -/
 
-/-- The test that checks whether `recover k` applied to the final state gives back the `k` filled
-bytes. -/
-noncomputable def recoverTest {R : Type} (recover : ℕ → R → List U8) (k : ℕ)
+/-- On `ok (stateRng, filled)`, the test returns whether `recover k stateRng = filled.val`. On a
+failure or a divergence, it returns `false`. -/
+def recoverTest {R : Type} (recover : ℕ → R → List U8) (k : ℕ)
     (x : Result (R × Slice U8)) : ProbComp Bool :=
-  open Classical in
-  pure (decide (∃ stateRng filled, x = Result.ok (stateRng, filled) ∧
-    recover k stateRng = filled.val))
+  match x.match with
+  | .ok (stateRng, filled) => pure (decide (recover k stateRng = filled.val))
+  | _ => pure false
 
 theorem recoverTest_ok {R : Type} (recover : ℕ → R → List U8) (k : ℕ) (stateRng : R)
     (filled : Slice U8) :
     recoverTest recover k (Result.ok (stateRng, filled)) =
       pure (decide (recover k stateRng = filled.val)) := by
-  simp [recoverTest, Result.ok_injective.eq_iff]
+  simp [recoverTest, Result.match.ok]
 
 /-- Let:
 * `rngCore` be an implementation of `rand_core.RngCore` with state type `R`, and `statesRng` a

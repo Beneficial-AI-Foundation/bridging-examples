@@ -53,7 +53,8 @@ def streamPrefix (g : R → R × Std.Array U32 64#usize) (n : ℕ) (c : R) : Lis
   ⟨(coreBytes g c n).take n, by simp [coreBytes_length]; omega⟩
 
 /-- The state with the core `c`, a buffer of 64 zero words and the index 64 (an empty buffer).
-For a buffer of 64 `u32` words, `rand_core`'s `BlockRng::new` makes this state. -/
+If the buffer type is `[u32; 64]`, whose default is 64 zero words, then `rand_core`'s
+`BlockRng::new` makes this state. -/
 def fresh (c : R) : BlockRng R :=
   { results := Std.Array.repeat 64#usize 0#u32, index := 64#usize, core := c }
 

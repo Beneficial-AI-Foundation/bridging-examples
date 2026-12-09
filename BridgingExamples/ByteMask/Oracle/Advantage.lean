@@ -7,9 +7,10 @@ import Common.Oracle.Advantage
 `mask_bridge` in `Bridge.lean` needs `IdealRng` with the budget 1. This file states the bridge
 without a premise on the generator: for every test `T`, the advantage of `T` in telling the
 extracted `mask` from `Crypto.mask` is the advantage of the distinguisher `(maskProg v, T)`
-against the generator (`mask_advantage`). If the generator satisfies `SkipTapeSim` from the
-output of a seed expansion `G`, this is the PRG advantage of an explicit adversary against `G`
-(`mask_advantage_prg`, `mask_advantage_prg_roundUp4`).
+against the generator (`mask_advantage`). If the generator satisfies `TapeSim` from the output of
+a seed expansion `G` of `n ≥ 1` bytes, or `SkipTapeSim` with `roundUp4` and `n ≥ 4`, then this is
+the PRG advantage of an explicit adversary against `G` (`mask_advantage_prg`,
+`mask_advantage_prg_roundUp4`).
 -/
 
 namespace byte_mask.Oracle.Bridge

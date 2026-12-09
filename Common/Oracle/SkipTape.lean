@@ -3,10 +3,11 @@ import Common.Oracle.Tape
 /-!
 # A tape reader that skips bytes
 
-`skipTapeFill skip` answers the query `s` with `tapePrefix s tape`, as `tapeFill` does, but it consumes `skip s.length` bytes. The bytes after the answer and before the
-next answer are lost. `tapeFill` is the case `skip = id`. The copy of `rand_core`'s
+`skipTapeFill skip` answers the query `s` with `tapePrefix s tape`, as `tapeFill` does, but it
+consumes `skip s.length` bytes. The bytes after the answer and before the next answer are lost. `tapeFill` is the case `skip = id`. The copy of `rand_core`'s
 `BlockRng::fill_bytes` in `BridgingExamples/BlockRng` reads its key stream in this way with
-`skip = roundUp4` (`block_rng.Bridge.skipTapeSim_blockRng`).
+`skip = roundUp4`, if its `generate` is `ok (g c)` for a function `g` of the core state `c`
+(`block_rng.Bridge.skipTapeSim_blockRng`).
 
 If `k ≤ skip k` for all `k`, then a uniform tape of `n` bytes, read by `skipTapeFill skip`,
 answers every program whose queries cost at most `n` bytes in total, with the cost

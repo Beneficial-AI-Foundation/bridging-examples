@@ -55,8 +55,10 @@ run of `p` with the generator is at `discreteTVDist` at most `ε` from the run o
 
 Option A does not solve the problem of MlKemGenerate. It fits a generator whose state
 distribution has enough entropy for the budget and whose output is close to uniform. It does
-not describe OsRng: the state of OsRng is zero-sized, so `fill` is a function of one state, and
-`statRng_lower_bound` with `A.card = 1` gives `ε ≥ 1 - 1 / 256 ^ n`.
+not describe OsRng in this model. The state of OsRng is zero-sized, so a Lean `fill` for it with
+that state type is a function of one state, and `statRng_lower_bound` with `A.card = 1` gives
+`ε ≥ 1 - 1 / 256 ^ n`. The real OsRng reads fresh bytes from the operating system on each call,
+which a `Fill` cannot express.
 
 ## Option B: advantage of an explicit distinguisher
 
@@ -88,8 +90,8 @@ advantage is the `boolDist` of the two experiments, in the form of VCVio's `prgA
   `generate` and then `encaps1` on one generator. A bridge for both calls has one program with a
   budget of 64 + 32 bytes. The final state is dropped.
 - Generators that satisfy a bound. For a uniform tape within its length, the advantage is zero.
-  For ChaCha20Rng, a bound is a cryptographic assumption. Option C reduces the advantage of each
-  distinguisher to a PRG advantage.
+  For ChaCha20Rng, a bound is a cryptographic assumption. Option C equates the advantage of each
+  distinguisher within the budget with a PRG advantage.
 
 ## Option C: a tape reader on a PRG
 
