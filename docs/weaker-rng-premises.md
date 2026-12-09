@@ -86,9 +86,11 @@ advantage is the `boolDist` of the two experiments, in the form of VCVio's `prgA
   under it is `mask_advantage_le`. `IdealRng` gives `CompRng` with `ε = 0`
   (`compRng_of_idealRng`), and `StatRng` gives it with the same `ε` (`compRng_of_statRng`).
 - Composition. Several calls on one generator form one program with the sum of their budgets,
-  as in the Oracle approach. The round-trip test in spqr's `src/incremental_mlkem768.rs` calls
-  `generate` and then `encaps1` on one generator. A bridge for both calls has one program with a
-  budget of 64 + 32 bytes. The final state is dropped.
+  as in the Oracle approach. In spqr's protocol code, `generate` and `encaps1` are called in
+  different send steps, and each step takes a generator from its caller. Some of spqr's tests
+  pass one generator to both, for example the round-trip test in `src/incremental_mlkem768.rs`
+  and `balanced_healing` in `src/v1.rs`. A bridge for both calls has one program with a budget
+  of 64 + 32 bytes. The final state is dropped.
 - Generators that satisfy a bound. For a uniform tape within its length, the advantage is zero.
   For ChaCha20Rng, a bound is a cryptographic assumption. Option C equates the advantage of each
   distinguisher within the budget with a PRG advantage.
