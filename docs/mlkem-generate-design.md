@@ -138,7 +138,7 @@ The Spec and the Bridge are not written yet. They must state these facts:
 1. Lengths: spqr's `hax_lib::ensures` clause, `hdr.len() == 64`, `ek.len() == 1152` and
    `dk.len() == 2400`.
 2. Bytes: `dk` is the whole derived buffer, `ek = dk[1152..2304]` and `hdr = dk[2304..2368]`.
-3. Derivation: for a fixed function `derive : Array U8 64 → Array U8 2400`, the premise
+3. Derivation: for a fixed function `derive : Array U8 64#usize → Array U8 2400#usize`, the premise
    `∀ seed, FromSeedInst.from_seed seed = Result.ok (derive seed)`. The bridge assumes this. Nothing in the example shows that `derive` is libcrux's key
    generation.
 4. Generator: the premise is on `randrngRngInst.rand_coreRngCoreInst.fill_bytes`, for one call
@@ -152,15 +152,19 @@ The Spec and the Bridge are not written yet. They must state these facts:
 ## Bridge approaches
 
 We compared the two bridge approaches on main, as ByteMask uses them. Both apply to
-`generate`. Both need the Spec of item 2 above. Neither is written yet.
+`generate`. Each can prove the byte equalities of item 2 in a separate Spec, as ByteMask's
+`Oracle/Spec.lean` does, or inside the bridge, as ByteMask's `Entropy/Bridge.lean` does.
+Neither bridge is written yet.
 
 - Oracle (`Common/Oracle/Rng.lean`). The premise `IdealRng` takes only the `fill_bytes` method
   as a `Fill R`. So it applies without change to
   `randrngRngInst.rand_coreRngCoreInst.fill_bytes`, and the unused `CryptoRng` instance does not
   matter. ByteMask writes the program with a constant generator `constRng`. For `generate`,
-  this is a constant generator of type `rand.rng.Rng Unit`. The premise drops the final generator state. spqr calls `generate` and then
-  `encaps1` on one generator. A bridge for both calls is one oracle program with a budget of
-  64 + 32 bytes.
+  this is a constant generator of type `rand.rng.Rng Unit`. The premise drops the final
+  generator state. In spqr's protocol, `generate` and `encaps1` run on different parties
+  (`src/v1/unchunked/send_ek.rs` and `send_ct.rs`), each with its own generator. Only spqr's
+  round-trip test in `incremental_mlkem768.rs` calls both on one generator. A bridge for that
+  test is one oracle program with a budget of 64 + 32 bytes.
 - Entropy (ByteMask `Entropy/Bridge.lean`). The premise tracks the final state as
   `statesRng (n - 64)`, so bridges compose call by call. The premise is stated on the
   `rand_core.RngCore` type of the ByteMask extraction, and uses only `fill_bytes`. MlKemGenerate
