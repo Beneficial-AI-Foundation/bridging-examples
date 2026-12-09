@@ -3,8 +3,7 @@ import Common.Oracle.Tape
 /-!
 # A tape reader that skips bytes
 
-`skipTapeFill skip` answers the query `s` with the first `s.length` bytes of the tape, as
-`tapeFill` does, but it consumes `skip s.length` bytes. The bytes after the answer and before the
+`skipTapeFill skip` answers the query `s` with `tapePrefix s tape`, as `tapeFill` does, but it consumes `skip s.length` bytes. The bytes after the answer and before the
 next answer are lost. `tapeFill` is the case `skip = id`. The copy of `rand_core`'s
 `BlockRng::fill_bytes` in `BridgingExamples/BlockRng` reads its key stream in this way with
 `skip = roundUp4` (`block_rng.Bridge.skipTapeSim_blockRng`).
@@ -24,9 +23,9 @@ where the query `s` costs `skip s.length` bytes. `ByteBound p n` is
 def SkipByteBound {α : Type} (skip : ℕ → ℕ) (p : OracleComp FillSpec α) (n : ℕ) : Prop :=
   p.IsQueryBound n (fun s b => skip s.length ≤ b) (fun s b => b - skip s.length)
 
-/-- The generator whose state is the unread tape. It answers the query `s` with the first
-`s.length` bytes of the tape and drops the first `skip s.length` bytes. It fails if the tape has
-fewer than `skip s.length` bytes. -/
+/-- The generator whose state is the unread tape. If the tape has at least `skip s.length` bytes,
+then it answers the query `s` with `tapePrefix s tape` and drops the first `skip s.length` bytes
+of the tape. Otherwise it fails. -/
 def skipTapeFill (skip : ℕ → ℕ) : Fill (List U8) := fun tape s =>
   if skip s.length ≤ tape.length then Result.ok (tape.drop (skip s.length), tapePrefix s tape)
   else Result.fail .panic

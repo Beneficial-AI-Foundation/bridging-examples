@@ -32,9 +32,10 @@ VCVio is pinned at `8781bec` in `lakefile.toml`. These are the closest definitio
 | `PRGScheme S R`, `prgAdvantage` | `VCVio/CryptoFoundations/PRG.lean` | A PRG `gen : S → R` and the advantage of an adversary `R → ProbComp Bool`. |
 | `BoundedAdversary` | `VCVio/CryptoFoundations/SecExp.lean` | An adversary with a bound on the number of queries. |
 
-VCVio has no notion of running time or of an efficient adversary. Its security statements are in
-concrete form: the advantage of an adversary against a scheme is at most, or equal to, the
-advantage of an explicit reduction against an assumption. The options below follow this form.
+VCVio defines asymptotic efficiency (`IsPPTBy` and `EfficientFor` in
+`VCVio/CryptoFoundations/Asymptotics/`). The bridges here are for one fixed byte budget, so the
+options below use the concrete form: the advantage of an adversary against a scheme is at most,
+or equal to, the advantage of an explicit reduction against an assumption.
 
 ## Option A: statistical distance
 
@@ -76,15 +77,14 @@ advantage is the `boolDist` of the two experiments, in the form of VCVio's `prgA
   A security proof about the Crypto model then transfers to the Rust code with one more term:
   the advantage of the reduction `(maskProg v, T)` against the generator. `boolDist_triangle`
   adds the two terms.
-- Premise form. `CompRng fill seed n C ε` says that every distinguisher in the class `C` has
-  advantage at most `ε`. Lean cannot define "efficient", so `C` is given by hand. The bridge
+- Premise form. `CompRng fill seed n C ε` says that every distinguisher in the class `C` within
+  the budget `n` has advantage at most `ε`. `C` is a parameter. The bridge
   under it is `mask_advantage_le`. `IdealRng` gives `CompRng` with `ε = 0`
   (`compRng_of_idealRng`), and `StatRng` gives it with the same `ε` (`compRng_of_statRng`).
-- Composition. Several calls form one program with the sum of their budgets, as in the Oracle
-  approach. spqr calls `generate` and then `encaps1` on one generator, so a bridge for both
-  calls has one program with a budget of 64 + 32 bytes. The final state is dropped. Option D
-  shows that a test that sees the final state of ChaCha20Rng can recompute the bytes of the last
-  call.
+- Composition. Several calls on one generator form one program with the sum of their budgets,
+  as in the Oracle approach. The round-trip test in spqr's `src/incremental_mlkem768.rs` calls
+  `generate` and then `encaps1` on one generator. A bridge for both calls has one program with a
+  budget of 64 + 32 bytes. The final state is dropped.
 - Generators that satisfy a bound. For a uniform tape within its length, the advantage is zero.
   For ChaCha20Rng, a bound is a cryptographic assumption. Option C reduces the advantage of each
   distinguisher to a PRG advantage.
@@ -144,8 +144,8 @@ depend on the old buffer: `generate c res = ok (g c)`. In `rand_chacha` 0.9, `ge
 `refill4`, which writes four ChaCha20 blocks, 64 words, into the buffer. This is not proved here,
 because the block function is not extracted.
 
-The copy differs from `rand_core` in three ways. Aeneas has no model of the iterator methods
-`chunks_exact_mut`, `zip`, `for_each` and `by_ref`, so `fill_via_chunks` uses an index loop with
+The copy differs from `rand_core` in three ways. The pinned Aeneas has no model of the iterator
+methods `chunks_exact_mut`, `by_ref` and `for_each`, so `fill_via_chunks` uses an index loop with
 the same result. The buffer is `[u32; 64]`, not an associated type. `fill_via_chunks` is not
 generic over the word type. The comments in `lib.rs` state these differences.
 
@@ -159,11 +159,15 @@ the ideal side is uniform bytes with a fresh state from `statesRng n'`.
   advantage at most `ε`. The exact premise gives `ε = 0` (`compEntropy_of_exact`).
 - Composition. The premise gives a real state to the next call. A bridge for several calls is
   not proved here. It needs `C` to contain the tests of each hybrid step.
-- Limit (`compEntropy_lower_bound`). If the state after a call determines the bytes of the
-  call, then `recoverTest`, the test that recomputes them, has advantage at least
-  `1 - 1 / 256 ^ k` for a buffer of `k` bytes. The state of ChaCha20Rng holds the key, the block
-  counter and the current buffer, so it determines the bytes of the last call. So if `C`
-  contains `recoverTest`, then option D holds for ChaCha20Rng only with `ε ≥ 1 - 1 / 256 ^ k`.
+- Limit (`compEntropy_lower_bound`). Let the state after a call determine the bytes of the
+  call, and let `fill_bytes` succeed on a buffer of `k` bytes from every state of
+  `statesRng n`. Then `recoverTest`, the test that recomputes the bytes, has advantage at least
+  `1 - 1 / 256 ^ k`. So if `k ≤ n` and `C` contains `recoverTest`, then option D holds only
+  with `ε ≥ 1 - 1 / 256 ^ k`.
+- ChaCha20Rng. Its state holds the key, the block counter and the current buffer of 64 words.
+  From these, the bytes of the last call can be recomputed. So we expect option D to hold for
+  ChaCha20Rng only with `ε` close to 1. This is not proved in Lean, because the block function
+  and the ChaCha20Rng state are not extracted.
 
 ## Recommendation
 
@@ -177,8 +181,8 @@ Use option B for the bridges, and option C to connect them to a standard assumpt
   explicit adversary against the first `n` bytes of the block stream of `g`. For ChaCha20Rng,
   `g` is the refill of four ChaCha20 blocks. The block function and the ChaCha20Rng wrapper are
   not extracted.
-- Option A stays for generators that are close to uniform. Option D with a class that contains
-  `recoverTest` does not apply to ChaCha20Rng.
+- Option A stays for generators that are close to uniform. Option D is not used for ChaCha20Rng,
+  for the reason in its ChaCha20Rng point.
 
 For MlKemGenerate the bridge has this shape: for every test `T`, the advantage of `T` in telling
 `generate`, run from a sampled state, from the Crypto model is `rngAdvantage fill seed
@@ -192,7 +196,7 @@ the Spec (the byte equalities) and the premise on `derive`. These are not writte
   block function to the PRG security of the stream is standard, but it is not in Lean.
 - ChaCha20Rng wraps `BlockRng` in its own `RngCore` instance, whose `fill_bytes` calls
   `self.rng.fill_bytes`. This wrapper is not extracted.
-- A statement over a class of efficient distinguishers needs a cost model, which VCVio does not
-  have. `CompRng` takes the class as a parameter.
+- `CompRng` takes the class of distinguishers as a parameter. A class defined by VCVio's
+  asymptotic efficiency notions needs a security parameter, which the examples do not have.
 - `statRng_lower_bound` needs `n ≤ Usize.max`, because the witness asks for all `n` bytes in one
   query.

@@ -3,7 +3,7 @@
   "sha256": {
     "BridgingExamples/BlockRng/rust/Cargo.lock": "9a3c979d13c9ce6ba1cea2a527cc7ce45c6e020dae5862188c2817b6ab702e96",
     "BridgingExamples/BlockRng/rust/Cargo.toml": "d215dd0892a54db33a0245556e34561bcfd96b7331914f2938b93c6b95b2fdb5",
-    "BridgingExamples/BlockRng/rust/src/lib.rs": "fb59f24637e36de54c178f63d105d50b418a5f9843058f0a3b44fab6e4a438be",
+    "BridgingExamples/BlockRng/rust/src/lib.rs": "c4b4337fa15e8e07f2e3d0c3dd123c1a168a71172cd43ecf1885e4473d55340c",
     "BridgingExamples/BlockRng/Aeneas.lean": "d4b70fec382a1be3b6713c88e24d73b82ac7448b40b6c3a9b09e97d43ebf7699",
     "BridgingExamples/BlockRng/translation.json": "191aa18a6a95e6c5ab220eb7e0e927cdbca19400dc1c4cf2385ca2928a1d47eb"
   }

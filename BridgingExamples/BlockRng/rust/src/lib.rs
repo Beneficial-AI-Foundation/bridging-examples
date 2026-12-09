@@ -14,9 +14,9 @@ pub trait BlockRngCore {
 /// consumed and the number of bytes filled. A word that fills only part of `dest` is consumed
 /// whole.
 ///
-/// `rand_core` writes this function with iterators (`chunks_exact_mut`, `zip`, `for_each`) and is
-/// generic over the word type. Aeneas has no model of these iterator methods, so this copy uses an
-/// index loop on `u32` words. It returns the same pair and writes the same bytes: the number of
+/// `rand_core` writes this function with iterators (`chunks_exact_mut`, `by_ref`, `zip`,
+/// `for_each`) and is generic over the word type. The pinned Aeneas has no model of
+/// `chunks_exact_mut`, `by_ref` and `for_each`, so this copy uses an index loop on `u32` words. It returns the same pair and writes the same bytes: the number of
 /// full chunks is the minimum of `dest.len() / 4` and `src.len()`, and a next word exists exactly
 /// when `src` has more words than that.
 pub fn fill_via_chunks(src: &[u32], dest: &mut [u8]) -> (usize, usize) {

@@ -13,15 +13,16 @@ states weaker conditions.
   oracle program `p`, run once with the generator and once with uniform bytes.
 * `StatRng fill seed n ε`: for every program within the budget `n`, the statistical distance
   between the two runs is at most `ε`. It bounds every advantage by `ε`
-  (`rngAdvantage_le_of_statRng`). If the support of `seed` is in a set `A` of states, then
-  `1 ≤ A.card / 256 ^ n + ε` (`statRng_lower_bound`).
+  (`rngAdvantage_le_of_statRng`). If `n ≤ Usize.max` and the support of `seed` is in a finite
+  set `A` of states, then `1 ≤ A.card / 256 ^ n + ε` (`statRng_lower_bound`).
 * `CompRng fill seed n C ε`: every distinguisher in the class `C` within the budget `n` has
   advantage at most `ε`. `IdealRng` and `StatRng` imply it.
 * `SkipTapeSim fill rel skip`: `fill` reads a tape, as `skipTapeFill skip` does, and `rel`
-  relates its states to the unread part of the tape. `TapeSim` is the case `skip = id`. If
-  `k ≤ skip k` for all `k` and the generator starts from a state that `rel` relates to the output
-  of a seed expansion `G`, then its advantage is VCVio's `prgAdvantage` of `G` against an
-  explicit adversary (`rngAdvantage_eq_prgAdvantage_skip`).
+  relates its states to the unread part of the tape. `TapeSim` is the case `skip = id`. Let
+  `k ≤ skip k` for all `k`, and let the generator start from `init s` for a uniform seed `s`,
+  with `rel (init s) (G s)` for a seed expansion `G` of `n` bytes. Then for every distinguisher
+  `(p, T)` with `SkipByteBound skip p n`, the advantage is VCVio's `prgAdvantage` of `G` against
+  an explicit adversary (`rngAdvantage_eq_prgAdvantage_skip`).
 -/
 
 namespace BridgingExamples.Oracle
@@ -62,12 +63,7 @@ theorem rngAdvantage_eq_zero_of_idealRng {R α : Type} {fill : Fill R} {seed : P
 
 /-- `StatRng fill seed n ε`: for every oracle program `p` with `ByteBound p n`, the run of `p` with
 `fill` from a state sampled by `seed`, with the final state dropped, is at statistical distance
-at most `ε` from the run of `p` with `unifImpl`. `IdealRng fill seed n` is the case `ε = 0`.
-
-The condition has the limit of `IdealRng`. If the support of `seed` has `N` states, then the
-program that asks for `n` bytes and returns them is at distance at least `1 - N / 256 ^ n`. So a
-generator that expands a seed of `k` bytes satisfies the condition only with `ε` close to `1`
-for budgets above `k`. This is not proved in Lean. -/
+at most `ε` from the run of `p` with `unifImpl`. `IdealRng fill seed n` is the case `ε = 0`. -/
 def StatRng {R : Type} (fill : Fill R) (seed : ProbComp R) (n : ℕ) (ε : ℝ) : Prop :=
   ∀ {α : Type} (p : OracleComp FillSpec (Result α)), ByteBound p n →
     discreteTVDist
@@ -169,8 +165,7 @@ theorem statRng_lower_bound {R : Type} {fill : Fill R} {seed : ProbComp R} {n : 
 /-! ## Computational premise -/
 
 /-- A class of distinguishers against the generator: a predicate on an oracle program and a test
-of its result. Lean has no notion of an efficient computation, so the class is given by hand, for
-example the distinguishers that a bridge needs. -/
+of its result. -/
 abbrev DistClass : Type 1 :=
   ∀ {α : Type}, OracleComp FillSpec (Result α) → (Result α → ProbComp Bool) → Prop
 
@@ -203,8 +198,8 @@ theorem compRng_of_statRng {R : Type} {fill : Fill R} {seed : ProbComp R} {n : �
 * `skip k` be the number of tape bytes that a query of `k` bytes consumes.
 
 `SkipTapeSim fill rel skip`: for every state `rng`, tape `tape` and query `s`, if `rel rng tape`
-and `skip s.length ≤ tape.length`, then `fill rng s` succeeds, answers with the first `s.length`
-bytes of `tape`, and returns a state `rng'` with `rel rng' (tape.drop (skip s.length))`.
+and `skip s.length ≤ tape.length`, then `fill rng s` succeeds, answers with `tapePrefix s tape`,
+and returns a state `rng'` with `rel rng' (tape.drop (skip s.length))`.
 
 `skipTapeFill skip` satisfies it with `rel` the equality (`skipTapeSim_skipTapeFill`). -/
 def SkipTapeSim {R : Type} (fill : Fill R) (rel : R → List U8 → Prop) (skip : ℕ → ℕ) : Prop :=

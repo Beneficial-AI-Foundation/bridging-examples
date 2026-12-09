@@ -8,9 +8,10 @@ import VCVio.OracleComp.EvalDist.Measure
 advantage bound over a class of tests, `CompEntropy`, and proves the bridge for `mask` under it
 (`mask_comp_bridge`). The test sees the final generator state.
 
-If the state after a call determines the bytes of that call, then the test `recoverTest` has
-advantage at least `1 - 1 / 256 ^ k` for a buffer of `k` bytes (`compEntropy_lower_bound`). So
-`CompEntropy` with a class that contains `recoverTest` holds only for `ε ≥ 1 - 1 / 256 ^ k`.
+Let the state after a call determine the bytes of that call, and let `fill_bytes` succeed on a
+buffer of `k` bytes from every state of `statesRng n`. Then the test `recoverTest` has advantage
+at least `1 - 1 / 256 ^ k` (`compEntropy_lower_bound`). So if `k ≤ n` and `C` contains
+`recoverTest`, then `CompEntropy` holds only for `ε ≥ 1 - 1 / 256 ^ k`.
 -/
 
 namespace byte_mask.Entropy.Bridge
