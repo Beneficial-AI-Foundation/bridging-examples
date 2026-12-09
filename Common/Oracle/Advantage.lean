@@ -14,11 +14,15 @@ satisfy it. This file states weaker conditions that real generators can satisfy.
   the Rust code is the advantage of one explicit distinguisher against the generator.
 * `StatRng fill seed n ε`: the statistical distance between the two runs is at most `ε` for
   every program within the budget `n`. It bounds every advantage by `ε`
-  (`rngAdvantage_le_of_statRng`). Like `IdealRng`, it fails for seed expansion.
-* `TapeSim fill rel`: the generator reads a tape, as `tapeFill` does, and `rel` relates its
-  states to the unread part of the tape. If the generator starts from a state that `rel` relates
-  to the output of a seed expansion `G`, then its advantage is VCVio's `prgAdvantage` of `G` against
-  an explicit adversary (`rngAdvantage_eq_prgAdvantage`).
+  (`rngAdvantage_le_of_statRng`). Like `IdealRng`, it fails for seed expansion: a state type of
+  `N` elements forces `1 ≤ N / 256 ^ n + ε` (`statRng_lower_bound`).
+* `CompRng fill seed n C ε`: every distinguisher in the class `C` has advantage at most `ε`. This
+  is the premise form of the advantage. `IdealRng` and `StatRng` imply it.
+* `SkipTapeSim fill rel skip`: the generator reads a tape, as `skipTapeFill skip` does, and `rel`
+  relates its states to the unread part of the tape. `TapeSim` is the case `skip = id`. If the
+  generator starts from a state that `rel` relates to the output of a seed expansion `G`, then
+  its advantage is VCVio's `prgAdvantage` of `G` against an explicit adversary
+  (`rngAdvantage_eq_prgAdvantage_skip`).
 -/
 
 namespace BridgingExamples.Oracle

@@ -18,6 +18,7 @@ See [explorer](https://beneficial-ai-foundation.github.io/bridging-examples/).
 - [**Probabilistic Smoke**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=ProbSmoke): fill a buffer from an external random number generator.
 - [**Byte Mask**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=ByteMask): one-byte masking, a fresh random pad combined with the value by XOR.
 - [**Mask Pair**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=MaskPair): two calls of a one-byte mask on one generator, where the second input depends on the first output.
+- [**Block Generator**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=BlockRng): the byte output of `rand_core`'s `BlockRng`, which ChaCha20Rng uses, read as a tape of key stream bytes in whole 32-bit words.
 - [**ML-KEM Key Generation**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=MlKemGenerate): key generation for incremental ML-KEM-768 after spqr's `generate`, with a seed from an external generator and the libcrux key derivation as a trait.
 - [**Commitment**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=Commitment): educational byte-sized salted-hash commitment.
 - [**Modular Masking**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=ModularMasking): sampling and additive masking modulo q.

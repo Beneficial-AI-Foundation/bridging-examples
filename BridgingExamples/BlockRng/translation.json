@@ -1,0 +1,128 @@
+{
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
+  "crate": "block_rng",
+  "functions": [
+    {
+      "def_id": 20,
+      "lean_name": "block_rng.fill_via_chunks_loop.body",
+      "lean_file": "BlockRng.lean",
+      "rust_name": "block_rng::fill_via_chunks",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 25, "end_line": 29 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": true,
+      "is_rec": false,
+      "reducible": false,
+      "loop": { "id": 0, "pos": [ 0 ], "is_body": true },
+      "parent_lean_name": "block_rng.fill_via_chunks"
+    },
+    {
+      "def_id": 20,
+      "lean_name": "block_rng.fill_via_chunks_loop",
+      "lean_file": "BlockRng.lean",
+      "rust_name": "block_rng::fill_via_chunks",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 25, "end_line": 29 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": true,
+      "is_rec": false,
+      "reducible": false,
+      "loop": { "id": 0, "pos": [ 0 ], "is_body": false },
+      "parent_lean_name": "block_rng.fill_via_chunks"
+    },
+    {
+      "def_id": 20,
+      "lean_name": "block_rng.fill_via_chunks",
+      "lean_file": "BlockRng.lean",
+      "rust_name": "block_rng::fill_via_chunks",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 21, "end_line": 42 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": true,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 33,
+      "lean_name": "block_rng.BlockRng.generate_and_set",
+      "lean_file": "BlockRng.lean",
+      "rust_name": "block_rng::{block_rng::BlockRng<R>}::generate_and_set",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 54, "end_line": 58 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 34,
+      "lean_name": "block_rng.BlockRng.fill_bytes_loop.body",
+      "lean_file": "BlockRng.lean",
+      "rust_name": "block_rng::{block_rng::BlockRng<R>}::fill_bytes",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 62, "end_line": 71 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": true,
+      "is_rec": false,
+      "reducible": false,
+      "loop": { "id": 0, "pos": [ 0 ], "is_body": true },
+      "parent_lean_name": "block_rng.BlockRng.fill_bytes"
+    },
+    {
+      "def_id": 34,
+      "lean_name": "block_rng.BlockRng.fill_bytes_loop",
+      "lean_file": "BlockRng.lean",
+      "rust_name": "block_rng::{block_rng::BlockRng<R>}::fill_bytes",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 62, "end_line": 71 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": true,
+      "is_rec": false,
+      "reducible": false,
+      "loop": { "id": 0, "pos": [ 0 ], "is_body": false },
+      "parent_lean_name": "block_rng.BlockRng.fill_bytes"
+    },
+    {
+      "def_id": 34,
+      "lean_name": "block_rng.BlockRng.fill_bytes",
+      "lean_file": "BlockRng.lean",
+      "rust_name": "block_rng::{block_rng::BlockRng<R>}::fill_bytes",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 60, "end_line": 72 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": true,
+      "is_rec": false,
+      "reducible": true
+    }
+  ],
+  "types": [
+    {
+      "def_id": 5,
+      "lean_name": "block_rng.BlockRng",
+      "lean_file": "BlockRng.lean",
+      "rust_name": "block_rng::BlockRng",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 45, "end_line": 50 }
+    }
+  ],
+  "globals": [],
+  "trait_decls": [
+    {
+      "def_id": 4,
+      "lean_name": "block_rng.BlockRngCore",
+      "lean_file": "BlockRng.lean",
+      "rust_name": "block_rng::BlockRngCore",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 8, "end_line": 10 }
+    }
+  ],
+  "trait_impls": []
+}

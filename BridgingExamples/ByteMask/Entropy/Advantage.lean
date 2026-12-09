@@ -5,13 +5,13 @@ import VCVio.OracleComp.EvalDist.Measure
 # A computational version of the Entropy premise
 
 `fill_bytes_assumption` in `Bridge.lean` is an exact equality. This file replaces it with an
-advantage bound, `fill_bytes_comp_assumption`, and proves the bridge for `mask` under it
+advantage bound, `CompEntropy`, and proves the bridge for `mask` under it
 (`mask_comp_bridge`).
 
 The premise keeps the final generator state visible to the test, so bridges compose call by call.
 This is also its limit. If the state after a call determines the bytes of that call, then one
 test has advantage at least `1 - 1 / 256 ^ k` for a buffer of `k` bytes
-(`comp_assumption_lower_bound`). ChaCha20Rng is such a generator: its state holds the key, the
+(`compEntropy_lower_bound`). ChaCha20Rng is such a generator: its state holds the key, the
 block counter and the buffer of the current key stream block. So the premise holds for
 ChaCha20Rng only with `ε` close to `1`, and the Oracle approach (`Common/Oracle/Advantage.lean`)
 is the one to use for seeded generators.
@@ -40,7 +40,7 @@ def fillIdeal {R : Type} (statesRng : ℕ → ProbComp R) (n : ℕ) (buffer : Sl
 in the class `C` tells the real call from the ideal call with advantage at most `ε`. The test
 sees the result of `fill_bytes`, final state included. `fill_bytes_assumption` gives the premise
 with `ε = 0` for every class. -/
-def fill_bytes_comp_assumption {R : Type} (rngCore : rand_core.RngCore R)
+def CompEntropy {R : Type} (rngCore : rand_core.RngCore R)
     (statesRng : ℕ → ProbComp R) (C : (Result (R × Slice U8) → ProbComp Bool) → Prop)
     (ε : ℝ≥0∞) : Prop :=
   ∀ (n : ℕ) (buffer : Slice U8), buffer.length ≤ n →
@@ -48,10 +48,10 @@ def fill_bytes_comp_assumption {R : Type} (rngCore : rand_core.RngCore R)
       𝒟[fillIdeal statesRng n buffer T] ≤ ε
 
 /-- The exact premise gives the computational premise with `ε = 0`. -/
-theorem comp_assumption_of_assumption {R : Type} {rngCore : rand_core.RngCore R}
+theorem compEntropy_of_exact {R : Type} {rngCore : rand_core.RngCore R}
     {statesRng : ℕ → ProbComp R} (h : fill_bytes_assumption rngCore statesRng)
     (C : (Result (R × Slice U8) → ProbComp Bool) → Prop) :
-    fill_bytes_comp_assumption rngCore statesRng C 0 := by
+    CompEntropy rngCore statesRng C 0 := by
   intro n buffer hb T _
   have e : fillReal rngCore statesRng n buffer T =ᵈ fillIdeal statesRng n buffer T := by
     have := (h n buffer hb).bind_left T
@@ -73,7 +73,7 @@ is in the class `C`, then `T` tells `byte_mask.mask`, from a state drawn from `s
 `Crypto.mask n` followed by a fresh state, with advantage at most `ε`. -/
 theorem mask_comp_bridge {R : Type} (rngCore : rand_core.RngCore R) (statesRng : ℕ → ProbComp R)
     {C : (Result (R × Slice U8) → ProbComp Bool) → Prop} {ε : ℝ≥0∞}
-    (h : fill_bytes_comp_assumption rngCore statesRng C ε) (value : U8) (n : ℕ) (hn : 1 ≤ n)
+    (h : CompEntropy rngCore statesRng C ε) (value : U8) (n : ℕ) (hn : 1 ≤ n)
     (T : Result ((U8 × U8) × R) → ProbComp Bool) (hT : C (T ∘ maskRest value)) :
     𝒟[do let stateRng ← statesRng n
          T (byte_mask.mask rngCore stateRng value)].boolDist
@@ -130,7 +130,7 @@ advantage at least `1 - 1 / 256 ^ k` against the computational premise for a buf
 bytes. The real call passes the test with probability one. The ideal call passes it with
 probability at most `1 / 256 ^ k`, because the fresh state is independent of the uniform
 bytes. -/
-theorem comp_assumption_lower_bound {R : Type} (rngCore : rand_core.RngCore R)
+theorem compEntropy_lower_bound {R : Type} (rngCore : rand_core.RngCore R)
     (statesRng : ℕ → ProbComp R) (recover : ℕ → R → List U8)
     (hrec : ∀ s (buffer : Slice U8) s' filled,
       rngCore.fill_bytes s buffer = Result.ok (s', filled) → recover buffer.length s' = filled.val)

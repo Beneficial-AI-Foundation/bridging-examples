@@ -1,0 +1,10 @@
+{
+  "crate": "block_rng",
+  "sha256": {
+    "BridgingExamples/BlockRng/rust/Cargo.lock": "9a3c979d13c9ce6ba1cea2a527cc7ce45c6e020dae5862188c2817b6ab702e96",
+    "BridgingExamples/BlockRng/rust/Cargo.toml": "d215dd0892a54db33a0245556e34561bcfd96b7331914f2938b93c6b95b2fdb5",
+    "BridgingExamples/BlockRng/rust/src/lib.rs": "b3b36ffc07f26525f16546dd80e455df95df1556f65631939871e073a78139fe",
+    "BridgingExamples/BlockRng/Aeneas.lean": "e68e02ebd1f9663c946c528bfa6a4c95a2ee1e964009629f401a871fc25cf3e5",
+    "BridgingExamples/BlockRng/translation.json": "5cb44a22cfa345178183a65f0dcb85c4575cf72a6d7ff526b42e2f44edd62120"
+  }
+}
