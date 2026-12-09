@@ -8,7 +8,7 @@
 //! * libcrux's `KeyPairCompressedBytes::from_seed` calls `generate_key_pair_compressed`. Here it
 //!   calls `K::from_seed` for a type parameter `K: FromSeed`, so the extracted code keeps the
 //!   key derivation opaque. `generate` has the same type parameter `K`.
-//! * The ML-KEM-768 sizes are literals. libcrux computes them in `const fn`s.
+//! * The ML-KEM-768 sizes are literals. libcrux computes them from other constants.
 //! * spqr's `hax_lib::ensures` clause on `generate` is omitted.
 //!
 //! See `docs/mlkem-generate-design.md` for the reasons.
@@ -38,11 +38,12 @@ pub struct KeyPairCompressedBytes {
     value: [u8; SECRET_KEY_SIZE],
 }
 
-/// A key derivation: a map from a 64-byte seed to a 2400-byte compressed key pair. It stands in
-/// for libcrux's `generate_key_pair_compressed`. The trait fixes only the types. It does not
-/// require that an implementation is libcrux's derivation, or that it is a function of the seed.
+/// An operation from 64-byte arrays to 2400-byte arrays. It stands in for libcrux's
+/// `generate_key_pair_compressed`. The trait fixes only the types. It does not require that an
+/// implementation is libcrux's derivation, that its result depends only on the seed, or that its
+/// result encodes a key pair.
 pub trait FromSeed {
-    /// Returns the compressed key pair bytes for the seed `randomness`.
+    /// Returns 2400 bytes for the seed `randomness`.
     fn from_seed(randomness: [u8; KEY_GENERATION_SEED_SIZE]) -> [u8; SECRET_KEY_SIZE];
 }
 

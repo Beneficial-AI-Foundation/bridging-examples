@@ -80,13 +80,13 @@ structure KeyPairCompressedBytes where
   value : Array Std.U8 2400#usize
 
 /-- Trait declaration: [mlkem_generate::FromSeed]
-    Source: 'src/lib.rs', lines 44:0-47:1
+    Source: 'src/lib.rs', lines 45:0-48:1
     Visibility: public -/
 structure FromSeed (Self : Type _) where
   from_seed : Array Std.U8 64#usize → Result (Array Std.U8 2400#usize)
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::from_seed]:
-    Source: 'src/lib.rs', lines 51:4-55:5
+    Source: 'src/lib.rs', lines 52:4-56:5
     Visibility: public -/
 def KeyPairCompressedBytes.from_seed
   {K : Type _} (FromSeedInst : FromSeed K) (randomness : Array Std.U8 64#usize)
@@ -97,13 +97,13 @@ def KeyPairCompressedBytes.from_seed
   ok { value := a }
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk1::START]
-    Source: 'src/lib.rs', lines 61:8-61:63 -/
+    Source: 'src/lib.rs', lines 62:8-62:63 -/
 @[global_simps, irreducible]
 def KeyPairCompressedBytes.pk1.START : Result Std.Usize :=
   2#usize * RANKED_BYTES_PER_RING_ELEMENT
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk1]:
-    Source: 'src/lib.rs', lines 58:4-63:5
+    Source: 'src/lib.rs', lines 59:4-64:5
     Visibility: public -/
 def KeyPairCompressedBytes.pk1
   (self : KeyPairCompressedBytes) : Result (Array Std.U8 64#usize) := do
@@ -117,13 +117,13 @@ def KeyPairCompressedBytes.pk1
   core.result.Result.unwrap core.fmt.DebugTryFromSliceError r
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk2::START]
-    Source: 'src/lib.rs', lines 69:8-69:59 -/
+    Source: 'src/lib.rs', lines 70:8-70:59 -/
 @[global_simps, irreducible]
 def KeyPairCompressedBytes.pk2.START : Std.Usize :=
   RANKED_BYTES_PER_RING_ELEMENT
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk2]:
-    Source: 'src/lib.rs', lines 66:4-74:5
+    Source: 'src/lib.rs', lines 67:4-75:5
     Visibility: public -/
 def KeyPairCompressedBytes.pk2
   (self : KeyPairCompressedBytes) : Result (Array Std.U8 1152#usize) := do
@@ -136,14 +136,14 @@ def KeyPairCompressedBytes.pk2
   core.result.Result.unwrap core.fmt.DebugTryFromSliceError r
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::sk]:
-    Source: 'src/lib.rs', lines 77:4-79:5
+    Source: 'src/lib.rs', lines 78:4-80:5
     Visibility: public -/
 def KeyPairCompressedBytes.sk
   (self : KeyPairCompressedBytes) : Result (Array Std.U8 2400#usize) := do
   ok self.value
 
 /-- [mlkem_generate::Keys]
-    Source: 'src/lib.rs', lines 82:0-86:1
+    Source: 'src/lib.rs', lines 83:0-87:1
     Visibility: public -/
 structure Keys where
   ek : alloc.vec.Vec Std.U8
@@ -151,7 +151,7 @@ structure Keys where
   hdr : alloc.vec.Vec Std.U8
 
 /-- [mlkem_generate::generate]:
-    Source: 'src/lib.rs', lines 92:0-101:1
+    Source: 'src/lib.rs', lines 93:0-102:1
     Visibility: public -/
 def generate
   {K : Type _} {R : Type _} (FromSeedInst : FromSeed K) (randrngRngInst :

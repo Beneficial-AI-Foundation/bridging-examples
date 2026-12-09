@@ -68,7 +68,7 @@ additions are the trait, the type parameter `K` and the turbofish at the call.
 
 `KeyPairCompressedBytes` has one private field `value: [u8; 2400]`. `pk1`, `pk2` and `sk` are
 libcrux's code: the same offsets, the same `try_from(..).unwrap()`, and the same comments. The ML-KEM-768
-sizes are literals, because libcrux computes them in `const fn`s that the example does not copy.
+sizes are literals, because libcrux computes them from other constants that the example does not copy.
 
 Options we considered:
 
@@ -97,7 +97,7 @@ The second instance costs nothing while no theorem uses it.
 
 ## The libcrux dependency trial
 
-We ran two trials with the pinned Charon and Aeneas. The trial crate depends on
+We ran three trials with the pinned Charon and Aeneas. The trial crate depends on
 `libcrux-ml-kem = "=0.0.10"` with spqr's features. It contains spqr's `generate` without the
 `hax_lib::ensures` clause.
 
@@ -108,10 +108,14 @@ We ran two trials with the pinned Charon and Aeneas. The trial crate depends on
 2. With `--extract-opaque-bodies`, `--include` for the struct and its accessors, and `--opaque`
    for `from_seed`, Charon also translates library bodies (`to_vec`, array `clone`, iterator
    code). The pinned Aeneas then fails in `PrePasses.remove_useless_joins`.
+3. With the same `--include` and `--opaque` options and without `--extract-opaque-bodies`, the
+   extraction succeeds. `KeyPairCompressedBytes` becomes a structure with the field
+   `value : Array U8 2400`, but `from_seed`, `pk1`, `pk2` and `sk` are still axioms. So the
+   offsets of `pk1` and `pk2` are still hidden.
 
 Two more facts from the trial. libcrux 0.0.10 brings in a second rand (`rand 0.10` through
 `libcrux-traits`), so the extracted names become `rand_1` and `rand_core_1`. spqr's lockfile
-has the same two rand versions. The lockfile grows from 3 to 77 packages.
+also has rand 0.9 and rand 0.10 (0.9.1 and 0.10.2; the trial resolves 0.9.2 and 0.10.4). The lockfile grows from 3 to 77 packages.
 
 Result: we keep the copied libcrux code. If Aeneas can translate the accessors without the
 library bodies, a real dependency is worth another try.
@@ -134,8 +138,8 @@ The Spec and the Bridge are not written yet. They must state these facts:
 1. Lengths: spqr's `hax_lib::ensures` clause, `hdr.len() == 64`, `ek.len() == 1152` and
    `dk.len() == 2400`.
 2. Bytes: `dk` is the whole derived buffer, `ek = dk[1152..2304]` and `hdr = dk[2304..2368]`.
-3. Derivation: `FromSeed.from_seed` equals a fixed function `derive` of the seed and does not
-   fail. The bridge assumes this. Nothing in the example shows that `derive` is libcrux's key
+3. Derivation: for a fixed function `derive : Array U8 64 → Array U8 2400`, the premise
+   `∀ seed, FromSeedInst.from_seed seed = Result.ok (derive seed)`. The bridge assumes this. Nothing in the example shows that `derive` is libcrux's key
    generation.
 4. Generator: the premise is on `randrngRngInst.rand_coreRngCoreInst.fill_bytes`, for one call
    with 64 bytes. It must state that the call succeeds, returns 64 bytes and has the intended
@@ -159,8 +163,9 @@ We compared the two bridge approaches on main, as ByteMask uses them. Both apply
   64 + 32 bytes.
 - Entropy (ByteMask `Entropy/Bridge.lean`). The premise tracks the final state as
   `statesRng (n - 64)`, so bridges compose call by call. The premise is stated on the
-  `rand_core.RngCore` type of one extraction, so MlKemGenerate needs its own copy. A version in
-  `Common/` on `Fill R` removes the copies.
+  `rand_core.RngCore` type of the ByteMask extraction, and uses only `fill_bytes`. MlKemGenerate
+  can use it through a ByteMask record built from its own instance, or through a copy. A version
+  in `Common/` on `Fill R` needs neither.
 
 Both approaches need an addition: the premise on the derivation (item 3), and a Crypto model
 that takes `derive` as a parameter. The Crypto model samples 64 uniform bytes, computes
