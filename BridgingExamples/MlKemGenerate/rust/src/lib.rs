@@ -8,7 +8,8 @@
 //! * libcrux's `KeyPairCompressedBytes::from_seed` calls `generate_key_pair_compressed`. Here it
 //!   calls `K::from_seed` for a type parameter `K: FromSeed`, so the extracted code keeps the
 //!   key derivation opaque. `generate` has the same type parameter `K`.
-//! * The ML-KEM-768 sizes are literals. libcrux computes them from other constants.
+//! * The ML-KEM-768 sizes are literals. libcrux computes them in constant expressions and
+//!   `const fn`s.
 //! * spqr's `hax_lib::ensures` clause on `generate` is omitted.
 //!
 //! See `docs/mlkem-generate-design.md` for the reasons.
@@ -34,6 +35,11 @@ pub type DecapsulationKey = Vec<u8>;
 /// An encoded, compressed, incremental key pair.
 ///
 /// Layout: dk | (t | ⍴) | H(ek) | z
+///
+/// The two lines above are libcrux's, as are the doc comments of `pk1`, `pk2` and `sk`. In this
+/// crate, `value` is the result of `K::from_seed`, and the crate does not check that it has this
+/// layout. So `pk1`, `pk2` and `sk` return the parts of `value` at libcrux's offsets, and these
+/// parts need not be valid key material.
 pub struct KeyPairCompressedBytes {
     value: [u8; SECRET_KEY_SIZE],
 }

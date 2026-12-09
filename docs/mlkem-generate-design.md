@@ -68,7 +68,7 @@ additions are the trait, the type parameter `K` and the turbofish at the call.
 
 `KeyPairCompressedBytes` has one private field `value: [u8; 2400]`. `pk1`, `pk2` and `sk` are
 libcrux's code: the same offsets, the same `try_from(..).unwrap()`, and the same comments. The ML-KEM-768
-sizes are literals, because libcrux computes them from other constants that the example does not copy.
+sizes are literals, because libcrux computes them in constant expressions and `const fn`s that the example does not copy.
 
 Options we considered:
 
@@ -79,7 +79,7 @@ Options we considered:
 
 The extracted accessors are transparent. Aeneas models array range indexing,
 `TryFrom<&[T]> for &[T; N]` and `Result::unwrap`, so `Aeneas.lean` has no axioms. The only
-opaque operations are two trait methods: `FromSeed::from_seed` and `RngCore::fill_bytes`.
+opaque operations that `generate` calls are two trait methods: `FromSeed::from_seed` and `RngCore::fill_bytes`.
 
 ### 3. The generator bound stays `Rng + CryptoRng`
 
@@ -103,8 +103,9 @@ We ran three trials with the pinned Charon and Aeneas. The trial crate depends o
 
 1. The default extraction (`--preset aeneas`) succeeds and writes one Lean file. But
    `KeyPairCompressedBytes` is `axiom ... : Type`, and `from_seed`, `pk1`, `pk2` and `sk` are
-   axioms. The Lean code cannot see the byte layout, so no proof can relate `hdr` and `ek` to
-   `dk`.
+   axioms. The Lean code cannot see the byte layout. If `generate` succeeds, the types of the
+   accessors fix the lengths of `hdr`, `ek` and `dk`. No proof can show that `generate`
+   succeeds, or that the bytes of `hdr` and `ek` are parts of `dk`.
 2. With `--extract-opaque-bodies`, `--include` for the struct and its accessors, and `--opaque`
    for `from_seed`, Charon also translates library bodies (`to_vec`, array `clone`, iterator
    code). The pinned Aeneas then fails in `PrePasses.remove_useless_joins`.
@@ -124,7 +125,9 @@ library bodies, a real dependency is worth another try.
 
 Codex reviewed the three choices and recommended the same decisions. Its points that we took:
 
-- "Deterministic derivation" is only a comment. The Lean side must state it.
+- The Rust trait does not state what `from_seed` computes. In the extracted Lean,
+  `from_seed` is a function of the seed, so a Rust implementation with hidden state is outside
+  the model. The premise of item 3 adds that `from_seed` succeeds and agrees with `derive`.
 - A spec that checks only lengths does not catch a copy of private bytes into `ek`. The spec
   must state the byte equalities.
 - The extra output file was the wrong concern. The real gate was whether the accessors stay
@@ -161,11 +164,13 @@ Neither bridge is written yet.
   `randrngRngInst.rand_coreRngCoreInst.fill_bytes`, and the unused `CryptoRng` instance does not
   matter. ByteMask writes the program with a constant generator `constRng`. For `generate`,
   this is a constant generator of type `rand.rng.Rng Unit`. The premise drops the final
-  generator state. In spqr's protocol, `generate` and `encaps1` run on different parties
-  (`src/v1/unchunked/send_ek.rs` and `send_ct.rs`), each with its own generator. Only spqr's
-  round-trip test in `incremental_mlkem768.rs` calls both on one generator. A bridge for two
-  calls on one generator is one oracle program with a budget of 64 + 32 bytes. The test uses
-  OsRng, which neither premise describes (see "Limitations").
+  generator state. In spqr's protocol code, `generate` and `encaps1` are called in
+  different send steps (`src/v1/unchunked/send_ek.rs` and `send_ct.rs`), and each step takes a
+  generator from its caller. Some of spqr's tests pass one generator to both, for example the
+  round-trip test in `incremental_mlkem768.rs`, and `balanced_healing` in `src/v1.rs`, which
+  passes one generator to both parties through `src/test/orchestrator.rs`. A bridge for two calls on one generator is
+  one oracle program with a budget of 64 + 32 bytes. These tests use OsRng, which neither
+  premise describes (see "Limitations").
 - Entropy (ByteMask `Entropy/Bridge.lean`). The premise tracks the final state as
   `statesRng (n - 64)`, so bridges compose call by call. The premise is stated on the
   `rand_core.RngCore` type of the ByteMask extraction, and uses only `fill_bytes`. MlKemGenerate
