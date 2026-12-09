@@ -387,9 +387,14 @@ theorem fill_bytes_loop_spec (inst : BlockRngCore R) (g : R → R × Std.Array U
       simp
   · exact hinv
 
-/-- `fill_bytes` from a state whose unread key stream starts with `T`, on a buffer of `L` bytes
-with `roundUp4 L ≤ T.length`, fills the buffer with the first `L` bytes of `T` and leaves a
-state whose unread key stream starts with `T` without its first `roundUp4 L` bytes. -/
+/-- Let:
+* `g : R → R × Array U32 64` with `inst.generate c res = ok (g c)` for every `c` and `res`;
+* `KeyStreamRel g self T`: the index of `self` is at most 64 and `T` is a prefix of the unread
+  key stream of `self`;
+* `dest` be a buffer of `L` bytes with `roundUp4 L ≤ T.length`.
+
+Theorem: `fill_bytes inst self dest` succeeds, fills `dest` with the first `L` bytes of `T`, and
+returns a state `self'` with `KeyStreamRel g self' (T.drop (roundUp4 L))`. -/
 theorem fill_bytes_spec (inst : BlockRngCore R) (g : R → R × Std.Array U32 64#usize)
     (hgen : ∀ c res, inst.generate c res = Result.ok (g c)) (self : BlockRng R) (T : List U8)
     (hrel : KeyStreamRel g self T) (dest : Slice U8) (hT : roundUp4 dest.length ≤ T.length) :

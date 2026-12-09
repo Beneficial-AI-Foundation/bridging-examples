@@ -53,8 +53,10 @@ run of `p` with the generator is at `discreteTVDist` at most `ε` from the run o
   ChaCha20Rng's `from_seed`, then take `A` to be that image. Then `A.card ≤ 256 ^ 32`, and for `n = 64` the theorem gives
   `ε ≥ 1 - 2 ^ -256`.
 
-Option A does not solve the problem of MlKemGenerate. It models a generator that is close to
-uniform but not exactly uniform, for example an OS generator with a small bias.
+Option A does not solve the problem of MlKemGenerate. It fits a generator whose state
+distribution has enough entropy for the budget and whose output is close to uniform. It does
+not describe OsRng: the state of OsRng is zero-sized, so `fill` is a function of one state, and
+`statRng_lower_bound` with `A.card = 1` gives `ε ≥ 1 - 1 / 256 ^ n`.
 
 ## Option B: advantage of an explicit distinguisher
 
@@ -156,8 +158,8 @@ generic over the word type. The comments in `lib.rs` state these differences.
 advantage bound. The test sees the result of one call of `fill_bytes`, final state included, and
 the ideal side is uniform bytes with a fresh state from `statesRng n'`.
 
-- Bridge. `mask_comp_bridge`: every test whose composition with the rest of `mask` is in `C` has
-  advantage at most `ε`. The exact premise gives `ε = 0` (`compEntropy_of_exact`).
+- Bridge. `mask_comp_bridge`: for `n ≥ 1`, every test whose composition with the rest of
+  `mask` is in `C` has advantage at most `ε`. The exact premise gives `ε = 0` (`compEntropy_of_exact`).
 - Composition. The premise gives a real state to the next call. A bridge for several calls is
   not proved here. It needs `C` to contain the tests of each hybrid step.
 - Limit (`compEntropy_lower_bound`). Let the state after a call determine the bytes of the
@@ -165,8 +167,8 @@ the ideal side is uniform bytes with a fresh state from `statesRng n'`.
   `statesRng n`. Then `recoverTest`, the test that recomputes the bytes, has advantage at least
   `1 - 1 / 256 ^ k`. So if `k ≤ n` and `C` contains `recoverTest`, then option D holds only
   with `ε ≥ 1 - 1 / 256 ^ k`.
-- ChaCha20Rng. Its state holds the key, the block counter, the current buffer of 64 words and
-  the index into the buffer. From these and the length of the last request, the bytes of the
+- ChaCha20Rng. Its state holds the key, the block counter, the stream identifier, the current
+  buffer of 64 words and the index into the buffer. From these and the length of the last request, the bytes of the
   last call can be recomputed. So we expect option D to hold for
   ChaCha20Rng only with `ε` close to 1. This is not proved in Lean, because the block function
   and the ChaCha20Rng state are not extracted.

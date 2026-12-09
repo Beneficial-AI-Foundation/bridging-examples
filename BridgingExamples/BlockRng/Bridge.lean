@@ -52,7 +52,8 @@ theorem coreBytes_length (g : R → R × Std.Array U32 64#usize) (c : R) (m : �
 def streamPrefix (g : R → R × Std.Array U32 64#usize) (n : ℕ) (c : R) : List.Vector U8 n :=
   ⟨(coreBytes g c n).take n, by simp [coreBytes_length]; omega⟩
 
-/-- The state that `BlockRng::new` makes from a core: an empty buffer (`index = 64`). -/
+/-- The state with the core `c`, a buffer of 64 zero words and the index 64 (an empty buffer).
+For a buffer of 64 `u32` words, `rand_core`'s `BlockRng::new` makes this state. -/
 def fresh (c : R) : BlockRng R :=
   { results := Std.Array.repeat 64#usize 0#u32, index := 64#usize, core := c }
 
