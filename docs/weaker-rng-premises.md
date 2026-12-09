@@ -2,12 +2,13 @@
 
 The two bridge approaches assume that the generator is exactly uniform: `IdealRng` in
 `Common/Oracle/Rng.lean` (Oracle approach) and `fill_bytes_assumption` in
-`BridgingExamples/ByteMask/Entropy/Bridge.lean` (Entropy approach). A generator that expands a
-seed of `k` bytes satisfies neither premise for a budget above `k` bytes. MlKemGenerate draws 64
-bytes. For ChaCha20Rng, which has a 32-byte seed, both premises are false, and a bridge under
-them says nothing.
+`BridgingExamples/ByteMask/Entropy/Bridge.lean` (Entropy approach). If the initial state is the
+image of a uniform seed of `k` bytes, then neither premise holds for a budget above `k` bytes,
+by a counting argument as in `statRng_lower_bound`. MlKemGenerate draws 64 bytes, and
+ChaCha20Rng has a 32-byte seed. So for ChaCha20Rng both premises are false, and a bridge under
+them says nothing about it.
 
-This note compares four weaker premises and recommends one. Each premise has a definition, a
+This note compares four weaker premises and recommends options B and C. Each premise has a definition, a
 bridge for ByteMask `mask`, and a result on which generators satisfy it. All the Lean files build
 without `sorry`.
 
@@ -45,9 +46,10 @@ run of `p` with the generator is at `discreteTVDist` at most `ε` from the run o
   follows from `mask_advantage_le` with `compRng_of_statRng`.
 - Composition. The same as `IdealRng`: several calls form one program with the sum of their
   budgets. The final generator state is dropped.
-- Limit (`statRng_lower_bound`). If the state type has `N` elements, then
-  `1 ≤ N / 256 ^ n + ε` for every `n ≤ Usize.max`. The witness asks for `n` bytes and returns
-  them. For a seed of `k` bytes, `N` is at most `256 ^ k`. For ChaCha20Rng and 64 bytes,
+- Limit (`statRng_lower_bound`). If the support of `seed` is in a finite set `A` of states, then
+  `1 ≤ A.card / 256 ^ n + ε` for every `n ≤ Usize.max`. The witness asks for `n` bytes and
+  returns them. If the initial state is the image of a uniform 32-byte seed, as for
+  ChaCha20Rng's `from_seed`, then `A.card ≤ 256 ^ 32`, and for `n = 64` the theorem gives
   `ε ≥ 1 - 2 ^ -256`.
 
 Option A does not solve the problem of MlKemGenerate. It models a generator that is close to
@@ -77,14 +79,15 @@ advantage is the `boolDist` of the two experiments, in the form of VCVio's `prgA
 - Premise form. `CompRng fill seed n C ε` says that every distinguisher in the class `C` has
   advantage at most `ε`. Lean cannot define "efficient", so `C` is given by hand. The bridge
   under it is `mask_advantage_le`. `IdealRng` gives `CompRng` with `ε = 0`
-  (`compRng_of_idealRng`), and `StatRng` gives it with the same `ε` (`compRng_of_statRng`). If
-  `C` contains all distinguishers, then the premise is option A again.
+  (`compRng_of_idealRng`), and `StatRng` gives it with the same `ε` (`compRng_of_statRng`).
 - Composition. Several calls form one program with the sum of their budgets, as in the Oracle
   approach. spqr calls `generate` and then `encaps1` on one generator, so a bridge for both
-  calls has one program with a budget of 64 + 32 bytes. The final state is dropped, and option D
-  shows that it must be.
-- Generators that satisfy a bound. For a tape, the advantage is zero. For ChaCha20Rng, a bound is
-  a cryptographic assumption. Option C reduces it to a standard one.
+  calls has one program with a budget of 64 + 32 bytes. The final state is dropped. Option D
+  shows that a test that sees the final state of ChaCha20Rng can recompute the bytes of the last
+  call.
+- Generators that satisfy a bound. For a uniform tape within its length, the advantage is zero.
+  For ChaCha20Rng, a bound is a cryptographic assumption. Option C reduces the advantage of each
+  distinguisher to a PRG advantage.
 
 ## Option C: a tape reader on a PRG
 
@@ -99,8 +102,9 @@ Option C splits the generator into a deterministic part and a cryptographic part
 2. The initial state is `init s` for a uniform seed `s`, and `rel (init s) (G s)` holds, where
    `G s` is the first `n` bytes of the key stream. `G` is a VCVio `PRGScheme`.
 
-- Bridge. `rngAdvantage_eq_prgAdvantage_skip`: for every distinguisher `(p, T)` whose queries
-  cost at most `n` bytes in total (`SkipByteBound skip p n`), `rngAdvantage` is equal to
+- Bridge. `rngAdvantage_eq_prgAdvantage_skip`: if `k ≤ skip k` for all `k`, then for every
+  distinguisher `(p, T)` whose queries cost at most `n` bytes in total
+  (`SkipByteBound skip p n`), `rngAdvantage` is equal to
   `prgAdvantage ⟨G⟩ B`. The adversary `B` runs `p` with `skipTapeFill skip` on the `n` bytes it
   receives and gives the result to `T`. The ideal side uses `skipTape_ideal`: bytes that the
   reader skips are uniform and unused, so a uniform tape read with skips gives uniform answers.
@@ -110,7 +114,7 @@ Option C splits the generator into a deterministic part and a cryptographic part
   unread tape. So the state is kept for functional reasoning, and a later call continues on the
   rest of the tape. The distinguisher still does not see the state.
 
-### ChaCha20Rng satisfies the premise
+### The `BlockRng` copy satisfies the premise
 
 `rand_chacha` 0.9 implements `fill_bytes` with `rand_core::block::BlockRng`. Its
 `fill_via_chunks` (`rand_core` 0.9.5, `src/impls.rs`) consumes a whole 4-byte word when a request
@@ -124,9 +128,11 @@ The example `BridgingExamples/BlockRng/` proves this for the code. `rust/src/lib
 
 - `fill_via_chunks_spec`: `fill_via_chunks` fills the first `min dest.length (4 * src.length)`
   bytes with the words of `src` and consumes `min ((dest.length + 3) / 4) src.length` words.
-- `fill_bytes_spec`: if the unread key stream of the state starts with `T`, then `fill_bytes`
-  fills a buffer of `L` bytes with the first `L` bytes of `T`, and the unread key stream of the
-  final state starts with `T` without its first `roundUp4 L` bytes.
+- `fill_bytes_spec`: let `generate c res = ok (g c)` for all `c` and `res`. If
+  `KeyStreamRel g self T` holds (the buffer index is at most 64 and `T` is a prefix of the
+  unread key stream of `self`) and `roundUp4 L ≤ T.length`, then `fill_bytes` fills a buffer of
+  `L` bytes with the first `L` bytes of `T`, and the final state is related to `T` without its
+  first `roundUp4 L` bytes.
 - `skipTapeSim_blockRng`: `BlockRng` satisfies `SkipTapeSim` with `skip = roundUp4` and the
   relation `KeyStreamRel`.
 - `blockRng_rngAdvantage_eq_prgAdvantage`: a fresh `BlockRng` (empty buffer, as
@@ -134,8 +140,9 @@ The example `BridgingExamples/BlockRng/` proves this for the code. `rust/src/lib
   against the first `n` bytes of its block stream.
 
 The one premise on the block function is that `generate` succeeds and its result does not
-depend on the old buffer: `generate c res = ok (g c)`. ChaCha20's `generate` overwrites the
-buffer, so it has this form.
+depend on the old buffer: `generate c res = ok (g c)`. In `rand_chacha` 0.9, `generate` calls
+`refill4`, which writes four ChaCha20 blocks, 64 words, into the buffer. This is not proved here,
+because the block function is not extracted.
 
 The copy differs from `rand_core` in three ways. Aeneas has no model of the iterator methods
 `chunks_exact_mut`, `zip`, `for_each` and `by_ref`, so `fill_via_chunks` uses an index loop with
@@ -150,14 +157,13 @@ the ideal side is uniform bytes with a fresh state from `statesRng n'`.
 
 - Bridge. `mask_comp_bridge`: every test whose composition with the rest of `mask` is in `C` has
   advantage at most `ε`. The exact premise gives `ε = 0` (`compEntropy_of_exact`).
-- Composition. The premise keeps the state, so bridges compose call by call. This is the
-  advantage of the Entropy approach over option B.
+- Composition. The premise gives a real state to the next call. A bridge for several calls is
+  not proved here. It needs `C` to contain the tests of each hybrid step.
 - Limit (`compEntropy_lower_bound`). If the state after a call determines the bytes of the
-  call, then the test that recomputes them has advantage at least `1 - 1 / 256 ^ k` for a buffer
-  of `k` bytes. ChaCha20Rng is such a generator: its state holds the key, the block counter and
-  the current block. So option D holds for ChaCha20Rng only with `ε` close to `1`. A generator
-  satisfies it only if it is forward secure, that is, if its state does not reveal its past
-  output.
+  call, then `recoverTest`, the test that recomputes them, has advantage at least
+  `1 - 1 / 256 ^ k` for a buffer of `k` bytes. The state of ChaCha20Rng holds the key, the block
+  counter and the current buffer, so it determines the bytes of the last call. So if `C`
+  contains `recoverTest`, then option D holds for ChaCha20Rng only with `ε ≥ 1 - 1 / 256 ^ k`.
 
 ## Recommendation
 
@@ -166,11 +172,13 @@ Use option B for the bridges, and option C to connect them to a standard assumpt
 - The bridge theorem for each example is an advantage equality in the form of `mask_advantage`.
   It has no generator premise, so it is never vacuous. Its proof reuses the distribution bridge
   (`maskProg_bridge`) and the program equality (`mask_eq_prog`).
-- For ChaCha20Rng, `blockRng_rngAdvantage_eq_prgAdvantage` turns the generator term into the PRG
-  advantage of an explicit adversary against the ChaCha20 key stream. The functional part is
-  proved on extracted code.
-- Option A stays for generators that are close to uniform. Option D does not apply to
-  ChaCha20Rng.
+- For the extracted `BlockRng` copy with a block function `g`,
+  `blockRng_rngAdvantage_eq_prgAdvantage` turns the generator term into the PRG advantage of an
+  explicit adversary against the first `n` bytes of the block stream of `g`. For ChaCha20Rng,
+  `g` is the refill of four ChaCha20 blocks. The block function and the ChaCha20Rng wrapper are
+  not extracted.
+- Option A stays for generators that are close to uniform. Option D with a class that contains
+  `recoverTest` does not apply to ChaCha20Rng.
 
 For MlKemGenerate the bridge has this shape: for every test `T`, the advantage of `T` in telling
 `generate`, run from a sampled state, from the Crypto model is `rngAdvantage fill seed

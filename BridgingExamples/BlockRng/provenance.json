@@ -3,8 +3,8 @@
   "sha256": {
     "BridgingExamples/BlockRng/rust/Cargo.lock": "9a3c979d13c9ce6ba1cea2a527cc7ce45c6e020dae5862188c2817b6ab702e96",
     "BridgingExamples/BlockRng/rust/Cargo.toml": "d215dd0892a54db33a0245556e34561bcfd96b7331914f2938b93c6b95b2fdb5",
-    "BridgingExamples/BlockRng/rust/src/lib.rs": "b3b36ffc07f26525f16546dd80e455df95df1556f65631939871e073a78139fe",
-    "BridgingExamples/BlockRng/Aeneas.lean": "e68e02ebd1f9663c946c528bfa6a4c95a2ee1e964009629f401a871fc25cf3e5",
-    "BridgingExamples/BlockRng/translation.json": "5cb44a22cfa345178183a65f0dcb85c4575cf72a6d7ff526b42e2f44edd62120"
+    "BridgingExamples/BlockRng/rust/src/lib.rs": "fb59f24637e36de54c178f63d105d50b418a5f9843058f0a3b44fab6e4a438be",
+    "BridgingExamples/BlockRng/Aeneas.lean": "d4b70fec382a1be3b6713c88e24d73b82ac7448b40b6c3a9b09e97d43ebf7699",
+    "BridgingExamples/BlockRng/translation.json": "191aa18a6a95e6c5ab220eb7e0e927cdbca19400dc1c4cf2385ca2928a1d47eb"
   }
 }

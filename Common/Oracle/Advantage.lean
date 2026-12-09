@@ -5,24 +5,23 @@ import VCVio.EvalDist.DiscreteTVDist
 /-!
 # Generator advantage
 
-`IdealRng` asks that a generator is exactly uniform. No generator that expands a short seed can
-satisfy it. This file states weaker conditions that real generators can satisfy.
+`IdealRng` asks that a generator is exactly uniform. A generator whose initial state is the
+image of a uniform seed of `k` bytes does not satisfy it for a budget above `k` bytes. This file
+states weaker conditions.
 
 * `rngAdvantage fill seed p T` is the advantage of the test `T` that sees the result of the
-  oracle program `p`, run once with the generator and once with uniform bytes. A bridge with this
-  measure is a theorem without a premise on the generator: it says that the advantage against
-  the Rust code is the advantage of one explicit distinguisher against the generator.
-* `StatRng fill seed n ε`: the statistical distance between the two runs is at most `ε` for
-  every program within the budget `n`. It bounds every advantage by `ε`
-  (`rngAdvantage_le_of_statRng`). Like `IdealRng`, it fails for seed expansion: a state type of
-  `N` elements forces `1 ≤ N / 256 ^ n + ε` (`statRng_lower_bound`).
-* `CompRng fill seed n C ε`: every distinguisher in the class `C` has advantage at most `ε`. This
-  is the premise form of the advantage. `IdealRng` and `StatRng` imply it.
-* `SkipTapeSim fill rel skip`: the generator reads a tape, as `skipTapeFill skip` does, and `rel`
-  relates its states to the unread part of the tape. `TapeSim` is the case `skip = id`. If the
-  generator starts from a state that `rel` relates to the output of a seed expansion `G`, then
-  its advantage is VCVio's `prgAdvantage` of `G` against an explicit adversary
-  (`rngAdvantage_eq_prgAdvantage_skip`).
+  oracle program `p`, run once with the generator and once with uniform bytes.
+* `StatRng fill seed n ε`: for every program within the budget `n`, the statistical distance
+  between the two runs is at most `ε`. It bounds every advantage by `ε`
+  (`rngAdvantage_le_of_statRng`). If the support of `seed` is in a set `A` of states, then
+  `1 ≤ A.card / 256 ^ n + ε` (`statRng_lower_bound`).
+* `CompRng fill seed n C ε`: every distinguisher in the class `C` within the budget `n` has
+  advantage at most `ε`. `IdealRng` and `StatRng` imply it.
+* `SkipTapeSim fill rel skip`: `fill` reads a tape, as `skipTapeFill skip` does, and `rel`
+  relates its states to the unread part of the tape. `TapeSim` is the case `skip = id`. If
+  `k ≤ skip k` for all `k` and the generator starts from a state that `rel` relates to the output
+  of a seed expansion `G`, then its advantage is VCVio's `prgAdvantage` of `G` against an
+  explicit adversary (`rngAdvantage_eq_prgAdvantage_skip`).
 -/
 
 namespace BridgingExamples.Oracle
@@ -110,29 +109,32 @@ def readAll (buf : Slice U8) : OracleComp FillSpec (Result (List U8)) := do
   let b ← (liftM (FillSpec.query buf) : OracleComp FillSpec _)
   return Result.ok b.val
 
-/-- The limit of `StatRng`. If the state type `R` has `N` elements, then `StatRng fill seed n ε`
-gives `1 ≤ N / 256 ^ n + ε`, for every `n ≤ Usize.max`. So `ε` is close to `1` when `N` is much
-smaller than `256 ^ n`. For a generator that expands a seed of `k < n` bytes, the states that
-`seed` can reach are at most `256 ^ k`. Apply the theorem to that set of states as `R`.
+/-- Let:
+* `fill` be a generator method with state type `R`, and `seed` a distribution on `R`;
+* `A` be a finite set of states that contains the support of `seed`;
+* `n ≤ Usize.max` be a byte budget.
+
+Theorem: if `StatRng fill seed n ε`, then `1 ≤ A.card / 256 ^ n + ε`.
 
 The witness is `readAll` on `n` bytes. Run with the generator, its result is a function of the
-state, so it takes at most `N` values. Run with `unifImpl`, it takes each of the `256 ^ n` byte
-lists of length `n` with the same probability. -/
-theorem statRng_lower_bound {R : Type} [Fintype R] {fill : Fill R} {seed : ProbComp R} {n : ℕ}
-    {ε : ℝ} (h : StatRng fill seed n ε) (hn : n ≤ Usize.max) :
-    1 ≤ (Fintype.card R : ℝ≥0∞) / 256 ^ n + ENNReal.ofReal ε := by
+state, so it takes at most `A.card` values. Run with `unifImpl`, it takes each of the `256 ^ n`
+byte lists of length `n` with probability `1 / 256 ^ n`. -/
+theorem statRng_lower_bound {R : Type} {fill : Fill R} {seed : ProbComp R} {n : ℕ}
+    {ε : ℝ} (h : StatRng fill seed n ε) (hn : n ≤ Usize.max) (A : Finset R)
+    (hA : ∀ rng ∈ support seed, rng ∈ A) :
+    1 ≤ (A.card : ℝ≥0∞) / 256 ^ n + ENNReal.ofReal ε := by
   classical
   let : Fintype U8 := Fintype.ofEquiv _ byteEquiv.symm
   set buf := zeroBuf n hn
   have hlen : buf.length = n := zeroBuf_length n hn
   have hb : ByteBound (readAll buf) n := by simp [ByteBound, readAll, hlen]
   set f : R → Result (List U8) := fun rng => Prod.fst <$> runProg fill (readAll buf) rng
-  set S : Finset (Result (List U8)) := Finset.univ.image f
+  set S : Finset (Result (List U8)) := A.image f
   have hreal : Pr{let x ← (do let rng ← seed; pure (f rng))}[x ∈ S] = 1 :=
     prEvent_eq_one_of_forall_mem_support _ _ fun x hx => by
       simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hx
-      obtain ⟨rng, -, rfl⟩ := hx
-      exact Finset.mem_image_of_mem f (Finset.mem_univ rng)
+      obtain ⟨rng, hrng, rfl⟩ := hx
+      exact Finset.mem_image_of_mem f (hA rng hrng)
   have hideal_eq : simulateQ unifImpl (readAll buf) =
       (fun v : List.Vector U8 buf.length => Result.ok v.val) <$> ($ᵗ (List.Vector U8 buf.length)) := by
     simp [readAll, unifImpl, map_eq_bind_pure_comp]
@@ -142,7 +144,7 @@ theorem statRng_lower_bound {R : Type} [Fintype R] {fill : Fill R} {seed : ProbC
     intro v w e
     exact Subtype.ext (by simpa using e)
   have hideal : Pr{let x ← simulateQ unifImpl (readAll buf)}[x ∈ S] ≤
-      (Fintype.card R : ℝ≥0∞) / 256 ^ n := by
+      (A.card : ℝ≥0∞) / 256 ^ n := by
     rw [hideal_eq]
     rw [show Pr{let x ← (fun v : List.Vector U8 buf.length => (Result.ok v.val : Result (List U8)))
           <$> ($ᵗ (List.Vector U8 buf.length))}[x ∈ S] =
@@ -152,11 +154,10 @@ theorem statRng_lower_bound {R : Type} [Fintype R] {fill : Fill R} {seed : ProbC
     have hcard : Fintype.card (List.Vector U8 buf.length) = 256 ^ n := by
       rw [card_vector, hlen, Fintype.ofEquiv_card, Fintype.card_fin]
     have hle : (Finset.univ.filter fun v : List.Vector U8 buf.length =>
-        (Result.ok v.val : Result (List U8)) ∈ S).card ≤ Fintype.card R :=
+        (Result.ok v.val : Result (List U8)) ∈ S).card ≤ A.card :=
       calc _ ≤ S.card := Finset.card_le_card_of_injOn _
               (fun v hv => (Finset.mem_filter.1 hv).2) hinj.injOn
-        _ ≤ Finset.univ.card := Finset.card_image_le
-        _ = Fintype.card R := Finset.card_univ
+        _ ≤ A.card := Finset.card_image_le
     rw [hcard]
     push_cast
     exact ENNReal.div_le_div_right (by exact_mod_cast hle) _
@@ -173,13 +174,12 @@ example the distinguishers that a bridge needs. -/
 abbrev DistClass : Type 1 :=
   ∀ {α : Type}, OracleComp FillSpec (Result α) → (Result α → ProbComp Bool) → Prop
 
-/-- `CompRng fill seed n C ε`: every distinguisher in the class `C` within the budget `n` has
-advantage at most `ε` against the generator.
+/-- Let:
+* `fill` be a generator method with state type `R`, and `seed` a distribution on `R`;
+* `n` be a byte budget, `C` a class of distinguishers and `ε` a bound.
 
-If `C` contains every distinguisher, then the condition is `StatRng` in another form, and it
-fails for seed expansion. For a class of efficient distinguishers, a generator that expands a
-short seed can satisfy it. For ChaCha20Rng, the condition is a cryptographic assumption.
-`rngAdvantage_eq_prgAdvantage_skip` reduces it to the PRG security of the key stream. -/
+`CompRng fill seed n C ε`: every distinguisher `(p, T)` in the class `C` with `ByteBound p n` has
+`rngAdvantage fill seed p T ≤ ε`. -/
 def CompRng {R : Type} (fill : Fill R) (seed : ProbComp R) (n : ℕ) (C : DistClass)
     (ε : ℝ≥0∞) : Prop :=
   ∀ {α : Type} (p : OracleComp FillSpec (Result α)) (T : Result α → ProbComp Bool),
@@ -197,15 +197,16 @@ theorem compRng_of_statRng {R : Type} {fill : Fill R} {seed : ProbComp R} {n : �
 
 /-! ## Generators that read a tape -/
 
-/-- `SkipTapeSim fill rel skip`: `fill` reads a tape and skips bytes. If `rel rng tape` holds and
-the query `s` costs at most `tape.length` bytes, that is `skip s.length ≤ tape.length`, then
-`fill rng s` succeeds, answers with the first `s.length` bytes of `tape`, and returns a state
-that `rel` relates to `tape` without its first `skip s.length` bytes.
+/-- Let:
+* `fill` be a generator method with state type `R`;
+* `rel` be a relation between states and tapes;
+* `skip k` be the number of tape bytes that a query of `k` bytes consumes.
 
-The condition is deterministic. ChaCha20Rng in `rand_chacha` reads its key stream through
-`rand_core`'s `BlockRng`, which consumes whole 32-bit words. So it satisfies the condition with
-`skip = roundUp4` and `rel rng tape` meaning that `tape` is a prefix of the unread key stream of
-`rng`. `skipTapeFill skip` satisfies it with `rel` the equality (`skipTapeSim_skipTapeFill`). -/
+`SkipTapeSim fill rel skip`: for every state `rng`, tape `tape` and query `s`, if `rel rng tape`
+and `skip s.length ≤ tape.length`, then `fill rng s` succeeds, answers with the first `s.length`
+bytes of `tape`, and returns a state `rng'` with `rel rng' (tape.drop (skip s.length))`.
+
+`skipTapeFill skip` satisfies it with `rel` the equality (`skipTapeSim_skipTapeFill`). -/
 def SkipTapeSim {R : Type} (fill : Fill R) (rel : R → List U8 → Prop) (skip : ℕ → ℕ) : Prop :=
   ∀ (rng : R) (tape : List U8) (s : Slice U8), rel rng tape → skip s.length ≤ tape.length →
     ∃ rng', fill rng s = Result.ok (rng', tapePrefix s tape) ∧
@@ -266,21 +267,19 @@ theorem run_of_tapeSim {R β : Type} {fill : Fill R} {rel : R → List U8 → Pr
 theorem fst_runProg_eq {R α : Type} (fill : Fill R) (p : OracleComp FillSpec (Result α)) (rng : R)
     (b : Result α) (rng' : R) (hrun : (simulateQ (fillImpl fill) p).run rng = Result.ok (b, rng')) :
     Prod.fst <$> runProg fill p rng = b := by
-  simp only [runProg, hrun]
-  show Prod.fst <$> (Aeneas.Std.bind (Result.ok (b, rng')) fun q =>
-    Aeneas.Std.bind q.1 fun a => Result.ok (a, q.2)) = b
-  rw [Aeneas.Std.bind_ok]
-  have hok : ∀ {γ : Type} (x : γ), Result.ok x = pure x := fun _ => rfl
-  have hbind : ∀ {γ δ : Type} (x : Result γ) (f : γ → Result δ),
-      Aeneas.Std.bind x f = x >>= f := fun _ _ => rfl
-  simp only [hok, hbind, map_bind, map_pure, bind_pure]
+  rw [fst_runProg_eq_bind, hrun]
+  show Prod.fst <$> (pure (b, rng') : Result (Result α × R)) >>= id = b
+  rw [map_pure, pure_bind, id]
 
-/-- The reduction to PRG security. Let `fill` read a tape and skip bytes
-(`SkipTapeSim fill rel skip` with `skip k ≥ k`), and let the generator start from `init s` for a
-uniform seed `s`, where `init s` is related to the output `G s` of a seed expansion of `n`
-bytes. Then the advantage of a distinguisher within the budget `n` is the advantage of an
-explicit adversary against `G` as a VCVio `PRGScheme`. The adversary runs `p` with
-`skipTapeFill skip` on the `n` bytes it receives and gives the result to `T`. -/
+/-- Let:
+* `fill` be a generator method with `SkipTapeSim fill rel skip`, where `k ≤ skip k` for all `k`;
+* `G : S → List.Vector U8 n` be a seed expansion and `init : S → R` an initial state, with
+  `rel (init s) (G s).val` for every seed `s`;
+* `(p, T)` be a distinguisher with `SkipByteBound skip p n`.
+
+Theorem: the advantage of `(p, T)` against `fill` from `init s`, for a uniform seed `s`, is
+`prgAdvantage ⟨G⟩ B`, where the adversary `B` runs `p` with `skipTapeFill skip` on the `n` bytes
+it receives and gives the result to `T`. -/
 theorem rngAdvantage_eq_prgAdvantage_skip {R S α : Type} [SampleableType S] {fill : Fill R}
     {rel : R → List U8 → Prop} {skip : ℕ → ℕ} (hskip : ∀ k, k ≤ skip k)
     (h : SkipTapeSim fill rel skip) {n : ℕ} (init : S → R)

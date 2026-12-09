@@ -4,7 +4,8 @@
 //! `fill_via_chunks` is rewritten with an index loop; its comment gives the reason.
 
 /// A block generator: each call of `generate` fills `results` with the next block of words.
-/// In `rand_core` the buffer type is an associated type. ChaCha20 uses 64 words.
+/// In `rand_core` the buffer type is an associated type. In `rand_chacha` 0.9 it has 64 words,
+/// four ChaCha20 blocks.
 pub trait BlockRngCore {
     fn generate(&mut self, results: &mut [u32; 64]);
 }

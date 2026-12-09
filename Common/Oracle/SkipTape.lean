@@ -5,13 +5,13 @@ import Common.Oracle.Tape
 
 `skipTapeFill skip` answers the query `s` with the first `s.length` bytes of the tape, as
 `tapeFill` does, but it consumes `skip s.length` bytes. The bytes after the answer and before the
-next answer are lost. `rand_core`'s `BlockRng`, and so ChaCha20Rng in `rand_chacha`, reads its
-key stream in this way with `skip` the rounding up to a multiple of 4. `tapeFill` is the case
-`skip = id`.
+next answer are lost. `tapeFill` is the case `skip = id`. The copy of `rand_core`'s
+`BlockRng::fill_bytes` in `BridgingExamples/BlockRng` reads its key stream in this way with
+`skip = roundUp4` (`block_rng.Bridge.skipTapeSim_blockRng`).
 
-A uniform tape of `n` bytes, read by `skipTapeFill skip`, answers every program whose queries cost
-at most `n` bytes in total, with the cost `skip s.length` for the query `s`, as `unifImpl` does
-(`skipTape_ideal`).
+If `k ≤ skip k` for all `k`, then a uniform tape of `n` bytes, read by `skipTapeFill skip`,
+answers every program whose queries cost at most `n` bytes in total, with the cost
+`skip s.length` for the query `s`, as `unifImpl` does (`skipTape_ideal`).
 -/
 
 namespace BridgingExamples.Oracle
@@ -109,27 +109,32 @@ theorem skipTape_sim {β : Type} (skip : ℕ → ℕ) (hskip : ∀ k, k ≤ skip
     simp only [simulateQ_bind, simulateQ_spec_query, unifImpl, bind_assoc, pure_bind, map_bind]
     exact EvalDistEq.bind_right _ fun a => ih _ _ (hk _)
 
-/-- A uniform tape of `n` bytes, read by `skipTapeFill skip`, answers every program `p` with
-`SkipByteBound skip p n` as `unifImpl` does, with the final tape dropped. -/
+/-- `runProg` with the final state dropped is the run of the simulation, with the final state
+dropped, followed by the result of the program. -/
+theorem fst_runProg_eq_bind {R α : Type} (fill : Fill R) (p : OracleComp FillSpec (Result α))
+    (rng : R) :
+    Prod.fst <$> runProg fill p rng =
+      (Prod.fst <$> (simulateQ (fillImpl fill) p).run rng) >>= id := by
+  have hok : ∀ {γ : Type} (x : γ), Result.ok x = pure x := fun _ => rfl
+  have hbind : ∀ {γ δ : Type} (x : Result γ) (f : γ → Result δ),
+      Aeneas.Std.bind x f = x >>= f := fun _ _ => rfl
+  simp only [runProg, hok, hbind, map_bind, bind_map_left, map_pure, bind_pure, uncurry, id]
+
+/-- If `k ≤ skip k` for all `k`, then a uniform tape of `n` bytes, read by `skipTapeFill skip`,
+answers every program `p` with `SkipByteBound skip p n` as `unifImpl` does, with the final tape
+dropped. -/
 theorem skipTape_ideal (skip : ℕ → ℕ) (hskip : ∀ k, k ≤ skip k) (n : ℕ) {α : Type}
     (p : OracleComp FillSpec (Result α)) (hp : SkipByteBound skip p n) :
     (do let rng ← tapeSeed n
         pure (Prod.fst <$> runProg (skipTapeFill skip) p rng)) =ᵈ
     simulateQ unifImpl p := by
-  have e : ∀ t, Prod.fst <$> runProg (skipTapeFill skip) p t =
-      (Prod.fst <$> (simulateQ (fillImpl (skipTapeFill skip)) p).run t) >>= id := by
-    intro t
-    have hok : ∀ {γ : Type} (x : γ), Result.ok x = pure x := fun _ => rfl
-    have hbind : ∀ {γ δ : Type} (x : Result γ) (f : γ → Result δ),
-        Aeneas.Std.bind x f = x >>= f := fun _ _ => rfl
-    simp only [runProg, hok, hbind, map_bind, bind_map_left, map_pure, bind_pure, uncurry,
-      id]
+  have e := fst_runProg_eq_bind (skipTapeFill skip) p
   have h := (skipTape_sim skip hskip p n hp).map (fun r => r >>= id)
   simp only [tapeSeed, e, bind_map_left]
   simpa [map_bind] using h
 
-/-- Round up to a multiple of 4: the bytes that `rand_core`'s `BlockRng` consumes for a request of
-`k` bytes, because it consumes whole 32-bit words. -/
+/-- `k` rounded up to a multiple of 4. `rand_core`'s `BlockRng::fill_bytes` consumes this number
+of key stream bytes for a request of `k` bytes. -/
 def roundUp4 (k : ℕ) : ℕ := (k + 3) / 4 * 4
 
 theorem le_roundUp4 (k : ℕ) : k ≤ roundUp4 k := by

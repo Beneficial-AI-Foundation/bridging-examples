@@ -21,14 +21,14 @@ set_option maxRecDepth 2048
 namespace block_rng
 
 /-- Trait declaration: [block_rng::BlockRngCore]
-    Source: 'src/lib.rs', lines 8:0-10:1
+    Source: 'src/lib.rs', lines 9:0-11:1
     Visibility: public -/
 structure BlockRngCore (Self : Type _) where
   generate : Self → Array Std.U32 64#usize → Result (Self × (Array Std.U32
     64#usize))
 
 /-- [block_rng::fill_via_chunks]: loop body 0:
-    Source: 'src/lib.rs', lines 25:4-29:5
+    Source: 'src/lib.rs', lines 26:4-30:5
     Visibility: public -/
 @[rust_loop_body]
 def fill_via_chunks_loop.body
@@ -54,7 +54,7 @@ def fill_via_chunks_loop.body
   else ok (done dest)
 
 /-- [block_rng::fill_via_chunks]: loop 0:
-    Source: 'src/lib.rs', lines 25:4-29:5
+    Source: 'src/lib.rs', lines 26:4-30:5
     Visibility: public -/
 @[rust_loop]
 def fill_via_chunks_loop
@@ -67,7 +67,7 @@ def fill_via_chunks_loop
     (dest, i)
 
 /-- [block_rng::fill_via_chunks]:
-    Source: 'src/lib.rs', lines 21:0-42:1
+    Source: 'src/lib.rs', lines 22:0-43:1
     Visibility: public -/
 def fill_via_chunks
   (src : Slice Std.U32) (dest : Slice Std.U8) :
@@ -109,7 +109,7 @@ def fill_via_chunks
   else ok ((num_chunks, byte_len), dest1)
 
 /-- [block_rng::BlockRng]
-    Source: 'src/lib.rs', lines 45:0-50:1
+    Source: 'src/lib.rs', lines 46:0-51:1
     Visibility: public -/
 structure BlockRng (R : Type _) where
   results : Array Std.U32 64#usize
@@ -117,7 +117,7 @@ structure BlockRng (R : Type _) where
   core : R
 
 /-- [block_rng::{block_rng::BlockRng<R>}::generate_and_set]:
-    Source: 'src/lib.rs', lines 54:4-58:5
+    Source: 'src/lib.rs', lines 55:4-59:5
     Visibility: public -/
 def BlockRng.generate_and_set
   {R : Type _} (BlockRngCoreInst : BlockRngCore R) (self : BlockRng R)
@@ -131,7 +131,7 @@ def BlockRng.generate_and_set
   ok { results := a, index, core := t }
 
 /-- [block_rng::{block_rng::BlockRng<R>}::fill_bytes]: loop body 0:
-    Source: 'src/lib.rs', lines 62:8-71:9
+    Source: 'src/lib.rs', lines 63:8-72:9
     Visibility: public -/
 @[rust_loop_body]
 def BlockRng.fill_bytes_loop.body
@@ -165,7 +165,7 @@ def BlockRng.fill_bytes_loop.body
   else ok (done (self, dest))
 
 /-- [block_rng::{block_rng::BlockRng<R>}::fill_bytes]: loop 0:
-    Source: 'src/lib.rs', lines 62:8-71:9
+    Source: 'src/lib.rs', lines 63:8-72:9
     Visibility: public -/
 @[rust_loop]
 def BlockRng.fill_bytes_loop
@@ -179,7 +179,7 @@ def BlockRng.fill_bytes_loop
     (self, dest, read_len)
 
 /-- [block_rng::{block_rng::BlockRng<R>}::fill_bytes]:
-    Source: 'src/lib.rs', lines 60:4-72:5
+    Source: 'src/lib.rs', lines 61:4-73:5
     Visibility: public -/
 @[reducible]
 def BlockRng.fill_bytes

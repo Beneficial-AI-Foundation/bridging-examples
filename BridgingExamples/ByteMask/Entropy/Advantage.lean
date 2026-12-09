@@ -5,16 +5,12 @@ import VCVio.OracleComp.EvalDist.Measure
 # A computational version of the Entropy premise
 
 `fill_bytes_assumption` in `Bridge.lean` is an exact equality. This file replaces it with an
-advantage bound, `CompEntropy`, and proves the bridge for `mask` under it
-(`mask_comp_bridge`).
+advantage bound over a class of tests, `CompEntropy`, and proves the bridge for `mask` under it
+(`mask_comp_bridge`). The test sees the final generator state.
 
-The premise keeps the final generator state visible to the test, so bridges compose call by call.
-This is also its limit. If the state after a call determines the bytes of that call, then one
-test has advantage at least `1 - 1 / 256 ^ k` for a buffer of `k` bytes
-(`compEntropy_lower_bound`). ChaCha20Rng is such a generator: its state holds the key, the
-block counter and the buffer of the current key stream block. So the premise holds for
-ChaCha20Rng only with `ε` close to `1`, and the Oracle approach (`Common/Oracle/Advantage.lean`)
-is the one to use for seeded generators.
+If the state after a call determines the bytes of that call, then the test `recoverTest` has
+advantage at least `1 - 1 / 256 ^ k` for a buffer of `k` bytes (`compEntropy_lower_bound`). So
+`CompEntropy` with a class that contains `recoverTest` holds only for `ε ≥ 1 - 1 / 256 ^ k`.
 -/
 
 namespace byte_mask.Entropy.Bridge
@@ -36,10 +32,15 @@ def fillIdeal {R : Type} (statesRng : ℕ → ProbComp R) (n : ℕ) (buffer : Sl
   let stateRng ← statesRng n'
   T (Result.ok (stateRng, filled))
 
-/-- Computational Entropy premise: for all `n` and every buffer of length `k ≤ n`, every test `T`
-in the class `C` tells the real call from the ideal call with advantage at most `ε`. The test
-sees the result of `fill_bytes`, final state included. `fill_bytes_assumption` gives the premise
-with `ε = 0` for every class. -/
+/-- Let:
+* `rngCore` be an implementation of the generator trait `rand_core.RngCore`, with state type `R`;
+* `statesRng` be a family of distributions on `R`: `statesRng n` is the distribution of the
+  generator state when `n` bytes can still be drawn;
+* `C` be a class of tests on the result of `fill_bytes`, final state included, and `ε` a bound.
+
+Bridge assumption: for all `n`, every buffer of length `k ≤ n` and every test `T` in `C`, the
+advantage of `T` in telling `fillReal rngCore statesRng n buffer` from
+`fillIdeal statesRng n buffer` is at most `ε`. -/
 def CompEntropy {R : Type} (rngCore : rand_core.RngCore R)
     (statesRng : ℕ → ProbComp R) (C : (Result (R × Slice U8) → ProbComp Bool) → Prop)
     (ε : ℝ≥0∞) : Prop :=
@@ -68,9 +69,16 @@ def maskRest {R : Type} (value : U8) (x : Result (R × Slice U8)) : Result ((U8 
     (Array.index_usize (Array.from_slice (Array.repeat 1#usize 0#u8) filled.2) 0#usize)
       >>= fun pad => Result.ok ((pad, value ^^^ pad), filled.1)
 
-/-- Bridge theorem under the computational premise. If `1 ≤ n` and the test `T ∘ maskRest value`
-is in the class `C`, then `T` tells `byte_mask.mask`, from a state drawn from `statesRng n`, from
-`Crypto.mask n` followed by a fresh state, with advantage at most `ε`. -/
+/-- Let:
+* `rngCore` be an implementation of the generator trait `rand_core.RngCore`, with state type `R`;
+* `statesRng` be a family of distributions on `R`: `statesRng n` is the distribution of the
+  generator state when `n` bytes can still be drawn;
+* `T` be a test on the result of `mask`, with `T ∘ maskRest value` in the class `C`.
+
+Bridge theorem: under the bridge assumption `CompEntropy rngCore statesRng C ε`, for all `n ≥ 1`,
+the advantage of `T` in telling `byte_mask.mask rngCore stateRng value`, with `stateRng` drawn
+from `statesRng n`, from `Crypto.mask n value` followed by a state drawn from `statesRng n'`,
+where `n'` is the number that `Crypto.mask n value` returns, is at most `ε`. -/
 theorem mask_comp_bridge {R : Type} (rngCore : rand_core.RngCore R) (statesRng : ℕ → ProbComp R)
     {C : (Result (R × Slice U8) → ProbComp Bool) → Prop} {ε : ℝ≥0∞}
     (h : CompEntropy rngCore statesRng C ε) (value : U8) (n : ℕ) (hn : 1 ≤ n)
@@ -124,12 +132,19 @@ theorem recoverTest_ok {R : Type} (recover : ℕ → R → List U8) (k : ℕ) (s
       pure (decide (recover k stateRng = filled.val)) := by
   simp [recoverTest, Result.ok_injective.eq_iff]
 
-/-- If the state after a call determines the bytes of the call, through `recover`, and
-`fill_bytes` succeeds on `buffer` from every state of `statesRng n`, then `recoverTest` has
-advantage at least `1 - 1 / 256 ^ k` against the computational premise for a buffer of `k`
-bytes. The real call passes the test with probability one. The ideal call passes it with
-probability at most `1 / 256 ^ k`, because the fresh state is independent of the uniform
-bytes. -/
+/-- Let:
+* `rngCore` be an implementation of `rand_core.RngCore` with state type `R`, and `statesRng` a
+  family of distributions on `R`;
+* `recover` give the bytes of a call from its final state: if
+  `rngCore.fill_bytes s buffer = ok (s', filled)`, then `recover buffer.length s' = filled.val`;
+* `fill_bytes` succeed on `buffer` from every state in the support of `statesRng n`.
+
+Theorem: with `k = buffer.length`, `1 ≤ 1 / 256 ^ k + a`, where `a` is the advantage of
+`recoverTest recover k` in telling `fillReal rngCore statesRng n buffer` from
+`fillIdeal statesRng n buffer`.
+
+The real call passes the test with probability one. The ideal call passes it with probability at
+most `1 / 256 ^ k`, because the fresh state is independent of the uniform bytes. -/
 theorem compEntropy_lower_bound {R : Type} (rngCore : rand_core.RngCore R)
     (statesRng : ℕ → ProbComp R) (recover : ℕ → R → List U8)
     (hrec : ∀ s (buffer : Slice U8) s' filled,
@@ -186,15 +201,12 @@ theorem compEntropy_lower_bound {R : Type} (rngCore : rand_core.RngCore R)
       decide (recover k s = bytes.val)) <$> ($ᵗ (List.Vector U8 k)))) ≤ _
     rw [prEvent_map]
     simp only [decide_eq_true_eq]
-    show Pr{let bytes ← $ᵗ (List.Vector U8 k)}[recover k s = bytes.val] ≤ _
-    rw [SampleableType.prEvent_uniformSample, card_vector, Fintype.ofEquiv_card,
-      Fintype.card_fin]
-    have hle : (Finset.univ.filter fun bytes : List.Vector U8 k =>
-        recover k s = bytes.val).card ≤ 1 :=
-      Finset.card_le_one.2 fun a ha b hb =>
-        Subtype.ext ((Finset.mem_filter.1 ha).2.symm.trans (Finset.mem_filter.1 hb).2)
+    simp only [eq_comm (a := recover k s)]
+    refine (SampleableType.prEvent_uniformSample_apply_eq_le (α := List.Vector U8 k)
+      (f := Subtype.val) Subtype.val_injective _).trans ?_
+    rw [Nat.card_eq_fintype_card, card_vector, Fintype.ofEquiv_card, Fintype.card_fin]
     push_cast
-    exact ENNReal.div_le_div_right (by exact_mod_cast hle) _
+    exact (one_div _).ge
   have := MeasureTheory.Measure.apply_true_le_add_boolDist
     𝒟[fillReal rngCore statesRng n buffer T] 𝒟[fillIdeal statesRng n buffer T]
   rw [hmass, hmass, hreal] at this

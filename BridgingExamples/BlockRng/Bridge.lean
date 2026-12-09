@@ -4,15 +4,15 @@ import Common.Oracle.Advantage
 /-!
 # `BlockRng` reads its key stream as a tape
 
-`rand_core`'s `BlockRng`, and so ChaCha20Rng, answers `fill_bytes` with the next bytes of its key
-stream, and consumes whole 32-bit words. So it satisfies `SkipTapeSim` with `skip = roundUp4` and
-the relation `KeyStreamRel` (`skipTapeSim_blockRng`). The only premise on the block function is
-that `generate` succeeds and its result does not depend on the old buffer.
+The extracted copy of `rand_core`'s `BlockRng::fill_bytes` answers each request with the next
+bytes of its key stream and consumes whole 32-bit words. So it satisfies `SkipTapeSim` with
+`skip = roundUp4` and the relation `KeyStreamRel g` (`skipTapeSim_blockRng`). The premise on the
+block function is `generate c res = ok (g c)` for every core state `c` and buffer `res`.
 
-Then a generator that starts with an empty buffer and a core from a uniform seed has the
-advantage of a PRG adversary against the first `n` bytes of the block stream
-(`blockRng_rngAdvantage_eq_prgAdvantage`). For ChaCha20, `g` is the ChaCha20 block function with
-its counter, so the PRG is the ChaCha20 key stream.
+A `BlockRng` with an empty buffer and a core from a uniform seed then has the advantage of a PRG
+adversary against the first `n` bytes of the block stream
+(`blockRng_rngAdvantage_eq_prgAdvantage`). In `rand_chacha` 0.9, one call of `generate` writes
+64 words, four ChaCha20 blocks.
 -/
 
 namespace block_rng.Bridge
@@ -26,7 +26,11 @@ variable {R : Type}
 def blockFill (inst : BlockRngCore R) : Fill (BlockRng R) := fun self dest =>
   BlockRng.fill_bytes inst self dest
 
-/-- `BlockRng` reads its key stream and consumes whole words. -/
+/-- Let:
+* `inst` be a block function with core state type `R`;
+* `g : R → R × Array U32 64` with `inst.generate c res = ok (g c)` for every `c` and `res`.
+
+Theorem: `SkipTapeSim (blockFill inst) (KeyStreamRel g) roundUp4`. -/
 theorem skipTapeSim_blockRng (inst : BlockRngCore R) (g : R → R × Std.Array U32 64#usize)
     (hgen : ∀ c res, inst.generate c res = Result.ok (g c)) :
     SkipTapeSim (blockFill inst) (KeyStreamRel g) roundUp4 := by
@@ -58,11 +62,15 @@ theorem keyStreamRel_fresh (g : R → R × Std.Array U32 64#usize) (n : ℕ) (c 
   simp only [unread, fresh, streamPrefix]
   simpa using List.take_prefix n (coreBytes g c n)
 
-/-- The reduction for `BlockRng`. Let `generate` compute `g` and let the generator start fresh
-from the core `core0 s` of a uniform seed `s`. Then the advantage of a distinguisher `(p, T)`
-whose queries cost at most `n` bytes, with the cost `roundUp4` of each query, is the PRG
-advantage against the first `n` bytes of the block stream, of the adversary that runs `p` with
-`skipTapeFill roundUp4`. -/
+/-- Let:
+* `inst` be a block function with core state type `R`;
+* `g : R → R × Array U32 64` with `inst.generate c res = ok (g c)` for every `c` and `res`;
+* `core0 : S → R` give the core state of a seed;
+* `(p, T)` be a distinguisher with `SkipByteBound roundUp4 p n`.
+
+Theorem: the advantage of `(p, T)` against `blockFill inst` from `fresh (core0 s)`, for a uniform
+seed `s`, is `prgAdvantage ⟨fun s => streamPrefix g n (core0 s)⟩ B`, where the adversary `B`
+runs `p` with `skipTapeFill roundUp4` on the `n` bytes it receives and gives the result to `T`. -/
 theorem blockRng_rngAdvantage_eq_prgAdvantage {S α : Type} [SampleableType S]
     (inst : BlockRngCore R) (g : R → R × Std.Array U32 64#usize)
     (hgen : ∀ c res, inst.generate c res = Result.ok (g c)) (core0 : S → R) {n : ℕ}
