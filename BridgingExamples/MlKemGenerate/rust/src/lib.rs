@@ -48,7 +48,7 @@ pub trait FromSeed {
 }
 
 impl KeyPairCompressedBytes {
-    /// Returns the key pair whose bytes are `K::from_seed(randomness)`.
+    /// Returns the value whose field `value` is `K::from_seed(randomness)`.
     pub fn from_seed<K: FromSeed>(randomness: [u8; KEY_GENERATION_SEED_SIZE]) -> Self {
         Self {
             value: K::from_seed(randomness),

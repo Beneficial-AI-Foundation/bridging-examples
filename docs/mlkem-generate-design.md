@@ -55,8 +55,8 @@ Options we considered:
   did not work. See "The libcrux dependency trial" below.
 - A trait method with a `&self` receiver and a `kem: &K` argument. This was the first version.
   The receiver allows hidden state, and spqr has no such argument.
-- A static trait method that returns `Self`. Then `generate` cannot see the buffer without one
-  more trait.
+- A static trait method that returns `Self`. Then the trait needs a second method, for example
+  `into_bytes(self) -> [u8; 2400]`, to give `generate` the bytes.
 - A local free function with the libcrux signature, marked opaque for Charon. Rust requires a
   body, and a dummy body is a Rust path that behaves differently from libcrux. This also needs
   extraction settings for one example.
@@ -175,14 +175,21 @@ which samples `d` and `z` of 32 bytes each. We did not check that libcrux splits
 
 ## Limitations
 
-- The generator premises are exact equalities. `IdealRng` states that no generator that expands
-  a seed of `k` bytes satisfies it for a budget above `k`. The Entropy premise has the same limit,
-  because a state must have at least `n` bytes of entropy. `generate` needs 64 bytes. ByteMask
-  draws 1 byte, MaskPair 2 bytes and OneTimePad 16 bytes. In ProbSmoke, the caller chooses the
-  buffer length. If the generator is OsRng, treated as ideal, the premise can
-  hold. If the generator is ChaCha20 with a 32-byte seed, both premises are false, and a bridge
-  under them says nothing. A weaker premise, where the generator is only indistinguishable from
-  uniform, is open work.
+- The generator premises are exact equalities. `IdealRng` has a fixed budget `n`. Its doc
+  comment states that no generator that expands a seed of `k` bytes satisfies it for a budget
+  above `k`. `generate` needs the budget 64. ByteMask draws 1 byte, MaskPair 2 bytes and
+  OneTimePad 16 bytes. In ProbSmoke, the caller chooses the buffer length.
+- The Entropy premise quantifies over every `n`, not only the bytes that an example draws. For
+  each buffer length `n`, the support of `statesRng n` must have at least `256 ^ n` states. So
+  a family `statesRng` whose distributions have at most `256 ^ 32` states in their support, as
+  for a generator seeded with 32 bytes, fails the premise at `n = 33`, for every example.
+- ChaCha20 with a 32-byte seed satisfies neither premise for `generate`, so a bridge under them
+  says nothing for it.
+- Both premises put all randomness in the generator state, because the Lean model of
+  `fill_bytes` is a function of the state and the buffer. OsRng has a zero-sized state and reads
+  from the operating system at each call. So this model does not describe OsRng, and neither
+  premise holds for it. Another model is open work, for example the random effect of PR #19.
+- A weaker premise, where the generator is only indistinguishable from uniform, is open work.
 - The derivation is an assumption. A bridge under the premise of item 3 holds for every
   `derive`. It states nothing about libcrux's key generation.
 - The example is not the real code. See the next section.

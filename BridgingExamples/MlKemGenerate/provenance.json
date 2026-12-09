@@ -3,7 +3,7 @@
   "sha256": {
     "BridgingExamples/MlKemGenerate/rust/Cargo.lock": "e0374a03aa1319d1bca73151d265c034a2a3039d82c64247258875ecbad9c62b",
     "BridgingExamples/MlKemGenerate/rust/Cargo.toml": "22930a6423c6de1cd63a4479267c56e8da345b77deba0cecdd8d45464b7e1a2a",
-    "BridgingExamples/MlKemGenerate/rust/src/lib.rs": "82e6622db042e0d920bcceaa11851d551770c64d5bb46c19a54b5b2c124c42c8",
+    "BridgingExamples/MlKemGenerate/rust/src/lib.rs": "124742244062303fb17d7133c560181bc63c3414ae1b276fc6dba509a55a698f",
     "BridgingExamples/MlKemGenerate/Aeneas.lean": "735e3a046d512b10515c2465ae903aa85d0d6cf43d9444d41fd666ffdb750f3a",
     "BridgingExamples/MlKemGenerate/translation.json": "5f05242e855efc2b246df22decb7640e32eb8e3441adc97a416f6ea3d2f2be27"
   }
