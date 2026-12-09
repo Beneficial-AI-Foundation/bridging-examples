@@ -68,7 +68,7 @@ additions are the trait, the type parameter `K` and the turbofish at the call.
 
 `KeyPairCompressedBytes` has one private field `value: [u8; 2400]`. `pk1`, `pk2` and `sk` are
 libcrux's code: the same offsets, the same `try_from(..).unwrap()`, and the same comments. The ML-KEM-768
-sizes are literals, because libcrux computes them from other constants that the example does not copy.
+sizes are literals, because libcrux computes them in constant expressions and `const fn`s that the example does not copy.
 
 Options we considered:
 

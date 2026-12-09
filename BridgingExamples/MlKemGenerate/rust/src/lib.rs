@@ -8,7 +8,8 @@
 //! * libcrux's `KeyPairCompressedBytes::from_seed` calls `generate_key_pair_compressed`. Here it
 //!   calls `K::from_seed` for a type parameter `K: FromSeed`, so the extracted code keeps the
 //!   key derivation opaque. `generate` has the same type parameter `K`.
-//! * The ML-KEM-768 sizes are literals. libcrux computes them from other constants.
+//! * The ML-KEM-768 sizes are literals. libcrux computes them in constant expressions and
+//!   `const fn`s.
 //! * spqr's `hax_lib::ensures` clause on `generate` is omitted.
 //!
 //! See `docs/mlkem-generate-design.md` for the reasons.

@@ -47,46 +47,46 @@ structure rand_core.CryptoRng (Self : Type _) where
   RngCoreInst : rand_core.RngCore Self
 
 /-- [mlkem_generate::KEY_GENERATION_SEED_SIZE]
-    Source: 'src/lib.rs', lines 19:0-19:47
+    Source: 'src/lib.rs', lines 20:0-20:47
     Visibility: public -/
 @[global_simps, irreducible]
 def KEY_GENERATION_SEED_SIZE : Std.Usize := 64#usize
 
 /-- [mlkem_generate::RANKED_BYTES_PER_RING_ELEMENT]
-    Source: 'src/lib.rs', lines 21:0-21:50 -/
+    Source: 'src/lib.rs', lines 22:0-22:50 -/
 @[global_simps, irreducible]
 def RANKED_BYTES_PER_RING_ELEMENT : Std.Usize := 1152#usize
 
 /-- [mlkem_generate::SECRET_KEY_SIZE]
-    Source: 'src/lib.rs', lines 23:0-23:40
+    Source: 'src/lib.rs', lines 24:0-24:40
     Visibility: public -/
 @[global_simps, irreducible] def SECRET_KEY_SIZE : Std.Usize := 2400#usize
 
 /-- [mlkem_generate::HEADER_SIZE]
-    Source: 'src/lib.rs', lines 26:0-26:34
+    Source: 'src/lib.rs', lines 27:0-27:34
     Visibility: public -/
 @[global_simps, irreducible] def HEADER_SIZE : Std.Usize := 64#usize
 
 /-- [mlkem_generate::ENCAPSULATION_KEY_SIZE]
-    Source: 'src/lib.rs', lines 28:0-28:72
+    Source: 'src/lib.rs', lines 29:0-29:72
     Visibility: public -/
 @[global_simps, irreducible]
 def ENCAPSULATION_KEY_SIZE : Std.Usize := RANKED_BYTES_PER_RING_ELEMENT
 
 /-- [mlkem_generate::KeyPairCompressedBytes]
-    Source: 'src/lib.rs', lines 42:0-44:1
+    Source: 'src/lib.rs', lines 43:0-45:1
     Visibility: public -/
 structure KeyPairCompressedBytes where
   value : Array Std.U8 2400#usize
 
 /-- Trait declaration: [mlkem_generate::FromSeed]
-    Source: 'src/lib.rs', lines 50:0-53:1
+    Source: 'src/lib.rs', lines 51:0-54:1
     Visibility: public -/
 structure FromSeed (Self : Type _) where
   from_seed : Array Std.U8 64#usize → Result (Array Std.U8 2400#usize)
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::from_seed]:
-    Source: 'src/lib.rs', lines 57:4-61:5
+    Source: 'src/lib.rs', lines 58:4-62:5
     Visibility: public -/
 def KeyPairCompressedBytes.from_seed
   {K : Type _} (FromSeedInst : FromSeed K) (randomness : Array Std.U8 64#usize)
@@ -97,13 +97,13 @@ def KeyPairCompressedBytes.from_seed
   ok { value := a }
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk1::START]
-    Source: 'src/lib.rs', lines 67:8-67:63 -/
+    Source: 'src/lib.rs', lines 68:8-68:63 -/
 @[global_simps, irreducible]
 def KeyPairCompressedBytes.pk1.START : Result Std.Usize :=
   2#usize * RANKED_BYTES_PER_RING_ELEMENT
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk1]:
-    Source: 'src/lib.rs', lines 64:4-69:5
+    Source: 'src/lib.rs', lines 65:4-70:5
     Visibility: public -/
 def KeyPairCompressedBytes.pk1
   (self : KeyPairCompressedBytes) : Result (Array Std.U8 64#usize) := do
@@ -117,13 +117,13 @@ def KeyPairCompressedBytes.pk1
   core.result.Result.unwrap core.fmt.DebugTryFromSliceError r
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk2::START]
-    Source: 'src/lib.rs', lines 75:8-75:59 -/
+    Source: 'src/lib.rs', lines 76:8-76:59 -/
 @[global_simps, irreducible]
 def KeyPairCompressedBytes.pk2.START : Std.Usize :=
   RANKED_BYTES_PER_RING_ELEMENT
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk2]:
-    Source: 'src/lib.rs', lines 72:4-80:5
+    Source: 'src/lib.rs', lines 73:4-81:5
     Visibility: public -/
 def KeyPairCompressedBytes.pk2
   (self : KeyPairCompressedBytes) : Result (Array Std.U8 1152#usize) := do
@@ -136,14 +136,14 @@ def KeyPairCompressedBytes.pk2
   core.result.Result.unwrap core.fmt.DebugTryFromSliceError r
 
 /-- [mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::sk]:
-    Source: 'src/lib.rs', lines 83:4-85:5
+    Source: 'src/lib.rs', lines 84:4-86:5
     Visibility: public -/
 def KeyPairCompressedBytes.sk
   (self : KeyPairCompressedBytes) : Result (Array Std.U8 2400#usize) := do
   ok self.value
 
 /-- [mlkem_generate::Keys]
-    Source: 'src/lib.rs', lines 88:0-92:1
+    Source: 'src/lib.rs', lines 89:0-93:1
     Visibility: public -/
 structure Keys where
   ek : alloc.vec.Vec Std.U8
@@ -151,7 +151,7 @@ structure Keys where
   hdr : alloc.vec.Vec Std.U8
 
 /-- [mlkem_generate::generate]:
-    Source: 'src/lib.rs', lines 98:0-107:1
+    Source: 'src/lib.rs', lines 99:0-108:1
     Visibility: public -/
 def generate
   {K : Type _} {R : Type _} (FromSeedInst : FromSeed K) (randrngRngInst :
