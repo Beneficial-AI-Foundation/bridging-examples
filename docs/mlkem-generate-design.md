@@ -103,9 +103,9 @@ We ran three trials with the pinned Charon and Aeneas. The trial crate depends o
 
 1. The default extraction (`--preset aeneas`) succeeds and writes one Lean file. But
    `KeyPairCompressedBytes` is `axiom ... : Type`, and `from_seed`, `pk1`, `pk2` and `sk` are
-   axioms. The Lean code cannot see the byte layout. The types of the accessors fix the lengths of
-   `hdr`, `ek` and `dk`, but no proof can show that the bytes of `hdr` and `ek` are parts of
-   `dk`.
+   axioms. The Lean code cannot see the byte layout. If `generate` succeeds, the types of the
+   accessors fix the lengths of `hdr`, `ek` and `dk`. No proof can show that `generate`
+   succeeds, or that the bytes of `hdr` and `ek` are parts of `dk`.
 2. With `--extract-opaque-bodies`, `--include` for the struct and its accessors, and `--opaque`
    for `from_seed`, Charon also translates library bodies (`to_vec`, array `clone`, iterator
    code). The pinned Aeneas then fails in `PrePasses.remove_useless_joins`.
