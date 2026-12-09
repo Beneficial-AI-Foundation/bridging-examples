@@ -125,7 +125,9 @@ library bodies, a real dependency is worth another try.
 
 Codex reviewed the three choices and recommended the same decisions. Its points that we took:
 
-- "Deterministic derivation" is only a comment. The Lean side must state it.
+- The Rust trait does not state what `from_seed` computes. In the extracted Lean,
+  `from_seed` is a function of the seed, so a Rust implementation with hidden state is outside
+  the model. The premise of item 3 adds that `from_seed` succeeds and agrees with `derive`.
 - A spec that checks only lengths does not catch a copy of private bytes into `ek`. The spec
   must state the byte equalities.
 - The extra output file was the wrong concern. The real gate was whether the accessors stay
