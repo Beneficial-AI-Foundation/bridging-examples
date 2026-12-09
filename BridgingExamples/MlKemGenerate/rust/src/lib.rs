@@ -35,8 +35,10 @@ pub type DecapsulationKey = Vec<u8>;
 ///
 /// Layout: dk | (t | ⍴) | H(ek) | z
 ///
-/// The two lines above are libcrux's. In this crate, `value` is the result of `K::from_seed`,
-/// and the crate does not check that it has this layout.
+/// The two lines above are libcrux's, as are the doc comments of `pk1`, `pk2` and `sk`. In this
+/// crate, `value` is the result of `K::from_seed`, and the crate does not check that it has this
+/// layout. So `pk1`, `pk2` and `sk` return the parts of `value` at libcrux's offsets, and these
+/// parts need not be valid key material.
 pub struct KeyPairCompressedBytes {
     value: [u8; SECRET_KEY_SIZE],
 }
