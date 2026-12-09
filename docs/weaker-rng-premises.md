@@ -50,7 +50,7 @@ run of `p` with the generator is at `discreteTVDist` at most `ε` from the run o
 - Limit (`statRng_lower_bound`). If the support of `seed` is in a finite set `A` of states, then
   `1 ≤ A.card / 256 ^ n + ε` for every `n ≤ Usize.max`. The witness asks for `n` bytes and
   returns them. If the initial state is the image of a uniform 32-byte seed, as for
-  ChaCha20Rng's `from_seed`, then `A.card ≤ 256 ^ 32`, and for `n = 64` the theorem gives
+  ChaCha20Rng's `from_seed`, then take `A` to be that image. Then `A.card ≤ 256 ^ 32`, and for `n = 64` the theorem gives
   `ε ≥ 1 - 2 ^ -256`.
 
 Option A does not solve the problem of MlKemGenerate. It models a generator that is close to
@@ -95,7 +95,7 @@ Option C splits the generator into a deterministic part and a cryptographic part
 
 1. `SkipTapeSim fill rel skip` is deterministic. If `rel rng tape` holds and the query `s` costs
    at most `tape.length` bytes, that is `skip s.length ≤ tape.length`, then `fill rng s`
-   succeeds, answers with the first `s.length` bytes of `tape`, and returns a state that `rel`
+   succeeds, answers with `tapePrefix s tape`, and returns a state that `rel`
    relates to `tape` without its first `skip s.length` bytes. A generator that does not skip
    bytes has `skip = id` (`TapeSim`). `skipTapeFill skip` satisfies the condition with `rel` the
    equality.
@@ -135,9 +135,10 @@ The example `BridgingExamples/BlockRng/` proves this for the code. `rust/src/lib
   first `roundUp4 L` bytes.
 - `skipTapeSim_blockRng`: `BlockRng` satisfies `SkipTapeSim` with `skip = roundUp4` and the
   relation `KeyStreamRel`.
-- `blockRng_rngAdvantage_eq_prgAdvantage`: a fresh `BlockRng` (empty buffer, as
-  `BlockRng::new` makes it) on a core from a uniform seed has the advantage of a PRG adversary
-  against the first `n` bytes of its block stream.
+- `blockRng_rngAdvantage_eq_prgAdvantage`: for a fresh `BlockRng` (empty buffer, as
+  `BlockRng::new` makes it) on a core from a uniform seed, every distinguisher `(p, T)` with
+  `SkipByteBound roundUp4 p n` has the advantage of a PRG adversary against the first `n` bytes
+  of the block stream.
 
 The one premise on the block function is that `generate` succeeds and its result does not
 depend on the old buffer: `generate c res = ok (g c)`. In `rand_chacha` 0.9, `generate` calls
@@ -164,8 +165,9 @@ the ideal side is uniform bytes with a fresh state from `statesRng n'`.
   `statesRng n`. Then `recoverTest`, the test that recomputes the bytes, has advantage at least
   `1 - 1 / 256 ^ k`. So if `k ≤ n` and `C` contains `recoverTest`, then option D holds only
   with `ε ≥ 1 - 1 / 256 ^ k`.
-- ChaCha20Rng. Its state holds the key, the block counter and the current buffer of 64 words.
-  From these, the bytes of the last call can be recomputed. So we expect option D to hold for
+- ChaCha20Rng. Its state holds the key, the block counter, the current buffer of 64 words and
+  the index into the buffer. From these and the length of the last request, the bytes of the
+  last call can be recomputed. So we expect option D to hold for
   ChaCha20Rng only with `ε` close to 1. This is not proved in Lean, because the block function
   and the ChaCha20Rng state are not extracted.
 

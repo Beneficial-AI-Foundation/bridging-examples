@@ -9,9 +9,9 @@ bytes of its key stream and consumes whole 32-bit words. So it satisfies `SkipTa
 `skip = roundUp4` and the relation `KeyStreamRel g` (`skipTapeSim_blockRng`). The premise on the
 block function is `generate c res = ok (g c)` for every core state `c` and buffer `res`.
 
-A `BlockRng` with an empty buffer and a core from a uniform seed then has the advantage of a PRG
-adversary against the first `n` bytes of the block stream
-(`blockRng_rngAdvantage_eq_prgAdvantage`). In `rand_chacha` 0.9, one call of `generate` writes
+For a `BlockRng` with an empty buffer and a core from a uniform seed, every distinguisher
+`(p, T)` with `SkipByteBound roundUp4 p n` then has the advantage of a PRG adversary against the
+first `n` bytes of the block stream (`blockRng_rngAdvantage_eq_prgAdvantage`). In `rand_chacha` 0.9, one call of `generate` writes
 64 words, four ChaCha20 blocks.
 -/
 

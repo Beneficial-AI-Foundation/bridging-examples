@@ -290,7 +290,8 @@ theorem fill_bytes_loop_body_spec (inst : BlockRngCore R) (g : R → R × Std.Ar
       List.drop_drop, read_len1_post]
     simp
 
-/-- A prefix of `A ++ B` starts with the bytes of `A`. -/
+/-- If `l` is a prefix of `A ++ B`, `n ≤ A.length` and `n ≤ l.length`, then the first `n` elements
+of `l` are the first `n` elements of `A`. -/
 theorem take_of_prefix_append {α : Type} {l A B : List α} (h : l <+: A ++ B) (n : ℕ)
     (hA : n ≤ A.length) (hl : n ≤ l.length) : l.take n = A.take n := by
   rw [List.prefix_iff_eq_take.1 h, List.take_take, min_eq_left hl,

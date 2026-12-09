@@ -61,9 +61,13 @@ theorem rngAdvantage_eq_zero_of_idealRng {R α : Type} {fill : Fill R} {seed : P
 
 /-! ## Statistical distance -/
 
-/-- `StatRng fill seed n ε`: for every oracle program `p` with `ByteBound p n`, the run of `p` with
-`fill` from a state sampled by `seed`, with the final state dropped, is at statistical distance
-at most `ε` from the run of `p` with `unifImpl`. `IdealRng fill seed n` is the case `ε = 0`. -/
+/-- Let:
+* `fill` be a generator method with state type `R`, and `seed` a distribution on `R`;
+* `n` be a byte budget and `ε` a bound.
+
+Bridge assumption `StatRng fill seed n ε`: for every oracle program `p` with `ByteBound p n`, the
+run of `p` with `fill` from a state drawn from `seed`, with the final state dropped, is at
+statistical distance at most `ε` from the run of `p` with `unifImpl`. -/
 def StatRng {R : Type} (fill : Fill R) (seed : ProbComp R) (n : ℕ) (ε : ℝ) : Prop :=
   ∀ {α : Type} (p : OracleComp FillSpec (Result α)), ByteBound p n →
     discreteTVDist
@@ -173,7 +177,7 @@ abbrev DistClass : Type 1 :=
 * `fill` be a generator method with state type `R`, and `seed` a distribution on `R`;
 * `n` be a byte budget, `C` a class of distinguishers and `ε` a bound.
 
-`CompRng fill seed n C ε`: every distinguisher `(p, T)` in the class `C` with `ByteBound p n` has
+Bridge assumption `CompRng fill seed n C ε`: every distinguisher `(p, T)` in the class `C` with `ByteBound p n` has
 `rngAdvantage fill seed p T ≤ ε`. -/
 def CompRng {R : Type} (fill : Fill R) (seed : ProbComp R) (n : ℕ) (C : DistClass)
     (ε : ℝ≥0∞) : Prop :=
@@ -197,11 +201,9 @@ theorem compRng_of_statRng {R : Type} {fill : Fill R} {seed : ProbComp R} {n : �
 * `rel` be a relation between states and tapes;
 * `skip k` be the number of tape bytes that a query of `k` bytes consumes.
 
-`SkipTapeSim fill rel skip`: for every state `rng`, tape `tape` and query `s`, if `rel rng tape`
+Bridge assumption `SkipTapeSim fill rel skip`: for every state `rng`, tape `tape` and query `s`, if `rel rng tape`
 and `skip s.length ≤ tape.length`, then `fill rng s` succeeds, answers with `tapePrefix s tape`,
-and returns a state `rng'` with `rel rng' (tape.drop (skip s.length))`.
-
-`skipTapeFill skip` satisfies it with `rel` the equality (`skipTapeSim_skipTapeFill`). -/
+and returns a state `rng'` with `rel rng' (tape.drop (skip s.length))`. -/
 def SkipTapeSim {R : Type} (fill : Fill R) (rel : R → List U8 → Prop) (skip : ℕ → ℕ) : Prop :=
   ∀ (rng : R) (tape : List U8) (s : Slice U8), rel rng tape → skip s.length ≤ tape.length →
     ∃ rng', fill rng s = Result.ok (rng', tapePrefix s tape) ∧
