@@ -110,7 +110,7 @@ We ran three trials with the pinned Charon and Aeneas. The trial crate depends o
    code). The pinned Aeneas then fails in `PrePasses.remove_useless_joins`.
 3. With the same `--include` and `--opaque` options and without `--extract-opaque-bodies`, the
    extraction succeeds. `KeyPairCompressedBytes` becomes a structure with the field
-   `value : Array U8 2400`, but `from_seed`, `pk1`, `pk2` and `sk` are still axioms. So the
+   `value : Array U8 2400#usize`, but `from_seed`, `pk1`, `pk2` and `sk` are still axioms. So the
    offsets of `pk1` and `pk2` are still hidden.
 
 Two more facts from the trial. libcrux 0.0.10 brings in a second rand (`rand 0.10` through
@@ -163,8 +163,9 @@ Neither bridge is written yet.
   this is a constant generator of type `rand.rng.Rng Unit`. The premise drops the final
   generator state. In spqr's protocol, `generate` and `encaps1` run on different parties
   (`src/v1/unchunked/send_ek.rs` and `send_ct.rs`), each with its own generator. Only spqr's
-  round-trip test in `incremental_mlkem768.rs` calls both on one generator. A bridge for that
-  test is one oracle program with a budget of 64 + 32 bytes.
+  round-trip test in `incremental_mlkem768.rs` calls both on one generator. A bridge for two
+  calls on one generator is one oracle program with a budget of 64 + 32 bytes. The test uses
+  OsRng, which neither premise describes (see "Limitations").
 - Entropy (ByteMask `Entropy/Bridge.lean`). The premise tracks the final state as
   `statesRng (n - 64)`, so bridges compose call by call. The premise is stated on the
   `rand_core.RngCore` type of the ByteMask extraction, and uses only `fill_bytes`. MlKemGenerate
