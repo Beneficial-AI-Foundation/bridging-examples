@@ -1,12 +1,17 @@
 //! Key generation for incremental ML-KEM-768: `generate` from spqr's
 //! `src/incremental_mlkem768.rs`, with the part of libcrux-ml-kem 0.0.10 that it calls.
 //!
-//! `generate` and `Keys` are spqr's code. `KeyPairCompressedBytes` and its accessors are
-//! libcrux's code (`src/mlkem.rs`, module `mlkem768::incremental`), with the ML-KEM-768 sizes as
-//! literals. The one change is `from_seed`: libcrux derives the key pair in the associated
-//! function `KeyPairCompressedBytes::from_seed`. Here the derivation is the `FromSeed` trait, so
-//! the extracted code keeps it opaque, and `generate` takes the implementation as the type
-//! parameter `K`. See `docs/mlkem-generate-design.md` for the reasons.
+//! `Keys` is spqr's code. `KeyPairCompressedBytes` and its accessors `pk1`, `pk2` and `sk` are
+//! libcrux's code (`src/mlkem.rs`, module `mlkem768::incremental`). The code differs from spqr
+//! and libcrux as follows:
+//!
+//! * libcrux's `KeyPairCompressedBytes::from_seed` calls `generate_key_pair_compressed`. Here it
+//!   calls `K::from_seed` for a type parameter `K: FromSeed`, so the extracted code keeps the
+//!   key derivation opaque. `generate` has the same type parameter `K`.
+//! * The ML-KEM-768 sizes are literals. libcrux computes them in `const fn`s.
+//! * spqr's `hax_lib::ensures` clause on `generate` is omitted.
+//!
+//! See `docs/mlkem-generate-design.md` for the reasons.
 
 use rand::{CryptoRng, Rng};
 
@@ -33,15 +38,16 @@ pub struct KeyPairCompressedBytes {
     value: [u8; SECRET_KEY_SIZE],
 }
 
-/// The key derivation of libcrux's `KeyPairCompressedBytes::from_seed`: the bytes of the key
-/// pair that the seed determines.
+/// A key derivation: a map from a 64-byte seed to a 2400-byte compressed key pair. It stands in
+/// for libcrux's `generate_key_pair_compressed`. The trait fixes only the types. It does not
+/// require that an implementation is libcrux's derivation, or that it is a function of the seed.
 pub trait FromSeed {
-    /// Derive the key pair bytes from the seed.
+    /// Returns the compressed key pair bytes for the seed `randomness`.
     fn from_seed(randomness: [u8; KEY_GENERATION_SEED_SIZE]) -> [u8; SECRET_KEY_SIZE];
 }
 
 impl KeyPairCompressedBytes {
-    /// Generate a new key pair from the seed, with the derivation `K`.
+    /// Returns the key pair whose bytes are `K::from_seed(randomness)`.
     pub fn from_seed<K: FromSeed>(randomness: [u8; KEY_GENERATION_SEED_SIZE]) -> Self {
         Self {
             value: K::from_seed(randomness),
@@ -82,7 +88,7 @@ pub struct Keys {
 /// Generate a new keypair and associated header.
 ///
 /// spqr states the postcondition `hdr.len() == HEADER_SIZE && ek.len() == ENCAPSULATION_KEY_SIZE
-/// && dk.len() == 2400` as a `hax_lib::ensures` clause. The Lean spec states it.
+/// && dk.len() == 2400` as a `hax_lib::ensures` clause. This crate omits the clause.
 pub fn generate<K: FromSeed, R: Rng + CryptoRng>(rng: &mut R) -> Keys {
     let mut randomness = [0u8; KEY_GENERATION_SEED_SIZE];
     rng.fill_bytes(&mut randomness);

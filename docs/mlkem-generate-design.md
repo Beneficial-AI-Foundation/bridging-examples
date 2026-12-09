@@ -26,8 +26,10 @@ pub fn generate<R: Rng + CryptoRng>(rng: &mut R) -> Keys {
 
 ## Finding: the public keys are parts of the private key
 
-In libcrux, `KeyPairCompressedBytes` is one array of 2400 bytes, with the layout
-`dk | (t | ⍴) | H(ek) | z`. The accessors return parts of this one array:
+In libcrux, `KeyPairCompressedBytes` is one array of 2400 bytes. Its doc comment gives the
+layout `dk | (t | ⍴) | H(ek) | z`. In this layout, `dk` is the serialized CPA private key, the
+first 1152 bytes (libcrux `ind_cca/incremental/types.rs`, `to_bytes_compressed`). spqr uses the
+name `dk` for the whole array. The accessors return parts of this one array:
 
 | Accessor | Bytes of `value` | spqr field |
 |---|---|---|
@@ -35,7 +37,7 @@ In libcrux, `KeyPairCompressedBytes` is one array of 2400 bytes, with the layout
 | `pk2()` | 1152 to 2303 | `ek` |
 | `pk1()` | 2304 to 2367 | `hdr` |
 
-So `ek` and `hdr` are copies of parts of `dk`. The first version of the example had three
+So spqr's `ek` and `hdr` are copies of parts of spqr's `dk`. The first version of the example had three
 independent arrays and lost this fact.
 
 ## Decisions
@@ -60,7 +62,7 @@ Options we considered:
   extraction settings for one example.
 
 The static method that returns the concrete buffer has the smallest difference from libcrux. The
-only additions are the type parameter `K` and the turbofish at the call.
+additions are the trait, the type parameter `K` and the turbofish at the call.
 
 ### 2. The key pair is one buffer, with libcrux's accessors
 
@@ -76,8 +78,8 @@ Options we considered:
 - A trait with an associated key pair type and accessors. The overlap stays an assumption.
 
 The extracted accessors are transparent. Aeneas models array range indexing,
-`TryFrom<&[T]> for &[T; N]` and `Result::unwrap`, so `Aeneas.lean` has no axioms. Only the
-`FromSeed` trait method is opaque.
+`TryFrom<&[T]> for &[T; N]` and `Result::unwrap`, so `Aeneas.lean` has no axioms. The only
+opaque operations are two trait methods: `FromSeed::from_seed` and `RngCore::fill_bytes`.
 
 ### 3. The generator bound stays `Rng + CryptoRng`
 
@@ -96,7 +98,8 @@ The second instance costs nothing while no theorem uses it.
 ## The libcrux dependency trial
 
 We ran two trials with the pinned Charon and Aeneas. The trial crate depends on
-`libcrux-ml-kem = "=0.0.10"` with spqr's features. It contains spqr's `generate` without changes.
+`libcrux-ml-kem = "=0.0.10"` with spqr's features. It contains spqr's `generate` without the
+`hax_lib::ensures` clause.
 
 1. The default extraction (`--preset aeneas`) succeeds and writes one Lean file. But
    `KeyPairCompressedBytes` is `axiom ... : Type`, and `from_seed`, `pk1`, `pk2` and `sk` are
@@ -137,8 +140,8 @@ The Spec and the Bridge are not written yet. They must state these facts:
 4. Generator: the premise is on `randrngRngInst.rand_coreRngCoreInst.fill_bytes`, for one call
    with 64 bytes. It must state that the call succeeds, returns 64 bytes and has the intended
    distribution. If the returned slice has the wrong length, the extracted
-   `Array.from_slice` returns the zero seed. The existing RNG examples have the same behavior,
-   and `IdealRng` in `Common/Oracle/Rng.lean` is the contract that excludes it.
+   `Array.from_slice` returns the zero seed. The extracted code of ByteMask, MaskPair and
+   OneTimePad has the same behavior. `IdealRng` in `Common/Oracle/Rng.lean` excludes it.
 5. Generator state: the theorem must say which outputs it covers: only `Keys`, or also the
    final generator state. `IdealRng` drops the state.
 
@@ -150,8 +153,8 @@ We compared the two bridge approaches on main, as ByteMask uses them. Both apply
 - Oracle (`Common/Oracle/Rng.lean`). The premise `IdealRng` takes only the `fill_bytes` method
   as a `Fill R`. So it applies without change to
   `randrngRngInst.rand_coreRngCoreInst.fill_bytes`, and the unused `CryptoRng` instance does not
-  matter. The bridge needs a constant generator of type `rand.rng.Rng Unit`, as ByteMask has
-  `constRng`. The premise drops the final generator state. spqr calls `generate` and then
+  matter. ByteMask writes the program with a constant generator `constRng`. For `generate`,
+  this is a constant generator of type `rand.rng.Rng Unit`. The premise drops the final generator state. spqr calls `generate` and then
   `encaps1` on one generator. A bridge for both calls is one oracle program with a budget of
   64 + 32 bytes.
 - Entropy (ByteMask `Entropy/Bridge.lean`). The premise tracks the final state as
@@ -169,13 +172,14 @@ which samples `d` and `z` of 32 bytes each. We did not check that libcrux splits
 
 - The generator premises are exact equalities. `IdealRng` states that no generator that expands
   a seed of `k` bytes satisfies it for a budget above `k`. The Entropy premise has the same limit,
-  because a state must have at least `n` bytes of entropy. `generate` needs 64 bytes. Earlier
-  examples need 1 or 16 bytes. If the generator is OsRng, treated as ideal, the premise can
+  because a state must have at least `n` bytes of entropy. `generate` needs 64 bytes. ByteMask
+  draws 1 byte, MaskPair 2 bytes and OneTimePad 16 bytes. In ProbSmoke, the caller chooses the
+  buffer length. If the generator is OsRng, treated as ideal, the premise can
   hold. If the generator is ChaCha20 with a 32-byte seed, both premises are false, and a bridge
   under them says nothing. A weaker premise, where the generator is only indistinguishable from
   uniform, is open work.
-- The derivation is an assumption. A bridge proves that `generate` is correct for every
-  `derive`. It does not prove anything about libcrux's key generation.
+- The derivation is an assumption. A bridge under the premise of item 3 holds for every
+  `derive`. It states nothing about libcrux's key generation.
 - The example is not the real code. See the next section.
 
 ## Differences from the real code
@@ -184,6 +188,6 @@ which samples `d` and `z` of 32 bytes each. We did not check that libcrux splits
 - `KeyPairCompressedBytes::from_seed` calls `K::from_seed`, not libcrux's
   `generate_key_pair_compressed`.
 - The sizes are literals: 64, 1152 and 2400.
-- The `hax_lib::ensures` clause is not in the Rust code. The Lean spec will state it.
+- The `hax_lib::ensures` clause is not in the Rust code. Item 1 of the obligations lists it.
 - libcrux's `generate`, `to_bytes` and `AsRef` are not copied, because spqr's `generate` does not
   use them.
