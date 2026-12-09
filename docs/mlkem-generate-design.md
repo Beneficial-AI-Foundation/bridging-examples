@@ -79,7 +79,7 @@ Options we considered:
 
 The extracted accessors are transparent. Aeneas models array range indexing,
 `TryFrom<&[T]> for &[T; N]` and `Result::unwrap`, so `Aeneas.lean` has no axioms. The only
-opaque operations are two trait methods: `FromSeed::from_seed` and `RngCore::fill_bytes`.
+opaque operations that `generate` calls are two trait methods: `FromSeed::from_seed` and `RngCore::fill_bytes`.
 
 ### 3. The generator bound stays `Rng + CryptoRng`
 
