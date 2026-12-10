@@ -21,6 +21,17 @@ def tapeFill : Fill (List U8) := fun tape s =>
   if s.length ≤ tape.length then Result.ok (tape.drop s.length, tapePrefix s tape)
   else Result.fail .panic
 
+/-- `tapeFill` returns as many bytes as the buffer holds. -/
+theorem tapeFill_length (tape : List U8) (buffer : Slice U8) (tape1 : List U8) (filled : Slice U8)
+    (h : tapeFill tape buffer = .ok (tape1, filled)) : filled.length = buffer.length := by
+  unfold tapeFill at h
+  split at h
+  · rename_i hle
+    simp only [Result.ok.injEq, Prod.mk.injEq] at h
+    obtain ⟨-, rfl⟩ := h
+    simp [tapePrefix, hle]
+  · simp at h
+
 /-- A uniform tape of `n` bytes. -/
 def tapeSeed (n : ℕ) : ProbComp (List U8) := (fun v => v.val) <$> ($ᵗ (List.Vector U8 n))
 

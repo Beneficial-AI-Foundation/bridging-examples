@@ -53,6 +53,15 @@ theorem returns {α : Type} {m : Aeneas.Std.Result α} {p : α → Prop} (h : Ae
   | fail e => simp at h
   | div => simp at h
 
+/-- If `k` and `k'` agree on the value that `x` returns, then `x >>= k` is `x >>= k'`. If `x`
+fails or diverges, both sides fail or diverge in the same way. -/
+theorem bind_congr_ok {α β : Type} (x : Aeneas.Std.Result α) {k k' : α → Aeneas.Std.Result β}
+    (h : ∀ a, x = .ok a → k a = k' a) : Aeneas.Std.bind x k = Aeneas.Std.bind x k' := by
+  induction x using resultCases with
+  | ok a => simpa using h a rfl
+  | fail e => simp
+  | div => simp
+
 /-- Use all result events when comparing output distributions. -/
 instance {α : Type} : MeasurableSpace (Aeneas.Std.Result α) := ⊤
 

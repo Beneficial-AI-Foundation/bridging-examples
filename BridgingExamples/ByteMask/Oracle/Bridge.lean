@@ -1,4 +1,4 @@
-import BridgingExamples.ByteMask.Oracle.Spec
+import BridgingExamples.ByteMask.Spec
 import BridgingExamples.ByteMask.Oracle.Crypto
 import Common.Correspondence
 import Common.Metadata
@@ -25,10 +25,15 @@ oracle definitions are in `Common/Oracle/Rng.lean`.
 
 namespace byte_mask.Oracle.Bridge
 
-open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle byte_mask.Oracle.Spec OracleSpec
-  OracleComp
+open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle OracleSpec OracleComp
 
 /-! ## `mask` as an oracle program -/
+
+/-- The one-byte buffer that `mask` passes to `fill_bytes`. -/
+def padBuf : Slice U8 := (Array.repeat 1#usize 0#u8).to_slice
+
+theorem padBuf_length : padBuf.length = 1 := by
+  simp only [padBuf, Slice.length, Array.val_to_slice, Aeneas.Std.Array.length_eq]; rfl
 
 /-- The stateless generator whose `fill_bytes` returns `b`. Its other methods fail, and `mask`
 does not call them. -/

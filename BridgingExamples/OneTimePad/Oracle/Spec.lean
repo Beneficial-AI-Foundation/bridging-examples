@@ -1,10 +1,46 @@
 import BridgingExamples.OneTimePad.Aeneas
 import Common.Result
 import Common.Metadata
+import Common.Oracle.Zeros
 
 namespace one_time_pad.Oracle.Spec
 
-open Aeneas Aeneas.Std BridgingExamples
+open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
+
+/-- The assumed spec of `fill_bytes`: it returns as many bytes as the buffer holds. -/
+@[assumption_for rand_core.RngCore.fill_bytes]
+def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
+  ∀ rng buffer rng1 filled,
+    inst.fill_bytes rng buffer = .ok (rng1, filled) →
+      filled.length = buffer.length
+
+/-- `keygen` takes the 16 bytes of the key from the generator, in state `rng`.
+
+Preconditions:
+* `h`: `fill_bytes(rng, n)` returns `n` bytes.
+
+Postconditions:
+
+    keygen(rng) =
+      (rng1, key) ← fill_bytes(rng, 16)
+      return (key, rng1)
+-/
+@[spec_for keygen]
+theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R)
+    (h : fill_bytes_spec inst.RngCoreInst)
+    (rng : R) :
+    (do
+      let (key, rng1) ← keygen inst rng
+      pure (key.val, rng1) : Result (List U8 × R))
+    =
+    (do
+      let (rng1, bytes) ← inst.RngCoreInst.fill_bytes rng (zeros 16#usize)
+      pure (bytes.val, rng1)) := by
+  simp only [keygen, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq, zeros, pure_tc_eq,
+    Aeneas.Std.bind_assoc]
+  refine bind_congr_ok _ fun filled hfill => ?_
+  have hlen : filled.2.val.length = 16 := by simpa using h _ _ _ _ hfill
+  simp [Array.from_slice, hlen]
 
 /-- The byte-wise XOR of two blocks. -/
 def xorBlock (a b : Array U8 16#usize) : Array U8 16#usize :=
