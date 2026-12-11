@@ -7,7 +7,8 @@ namespace mask_pair.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- The assumed spec of `fill_bytes`: it returns as many bytes as the buffer holds. -/
+/-- The assumed spec of `fill_bytes`: if `fill_bytes(rng, buffer)` returns `(rng1, filled)`, then
+`|filled| = |buffer|`. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
 def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
   ∀ rng buffer rng1 filled,
