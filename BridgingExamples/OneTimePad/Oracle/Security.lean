@@ -5,8 +5,8 @@ import BridgingExamples.OneTimePad.Oracle.Bridge
 
 `otp_perfectSecrecy` proves that `Crypto.otp` is perfectly secret, from VCVio's Shannon theorem.
 `rustOtp inst seed` is the `SymmEncAlg` whose algorithms run the extracted `keygen`, `encrypt`
-and `decrypt`. Under the assumed spec and bridge of `fill_bytes` (`fill_bytes_spec`, and
-`fill_bytes_bridge` with a budget of 16 bytes):
+and `decrypt`. Under the assumed bridge of `fill_bytes` (`fill_bytes_bridge` with a budget of
+16 bytes):
 
 * `rustOtp_cipher`: for every message, the extracted code never fails, and its ciphertext has
   the same distribution as the ciphertext under `Crypto.otp`.
@@ -79,47 +79,43 @@ def rustOtp {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R) :
     let c ← rc
     one_time_pad.decrypt k c
 
-/-- Under `fill_bytes_spec inst.RngCoreInst` and `fill_bytes_bridge inst.RngCoreInst seed 16`, for
-every `message`, the extracted code never fails, and its ciphertext has the same distribution as
-`c ← otp.encrypt k message` with `k ← otp.keygen`. -/
+/-- Under `fill_bytes_bridge inst.RngCoreInst seed 16`, for every `message`, the extracted code
+never fails, and its ciphertext has the same distribution as `c ← otp.encrypt k message` with
+`k ← otp.keygen`. -/
 theorem rustOtp_cipher {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R)
-    (hspec : Spec.fill_bytes_spec inst.RngCoreInst)
     (hbridge : fill_bytes_bridge inst.RngCoreInst seed 16) (message : Block) :
     (do let k ← (rustOtp inst seed).keygen
         (rustOtp inst seed).encrypt k message) =ᵈ
     Result.ok <$> (do let k ← otp.keygen
                       otp.encrypt k message) := by
-  have hk := bind_call (keygen_bridge inst seed hspec hbridge)
+  have hk := bind_call (keygen_bridge inst seed hbridge)
     (fun k => one_time_pad.encrypt k message)
   simp only [rustOtp, bind_assoc, pure_bind]
   refine hk.trans ?_
   simp [otp, Spec.encrypt_eq, xorBlock_eq_xor, map_eq_bind_pure_comp]
 
-/-- Under `fill_bytes_spec inst.RngCoreInst` and `fill_bytes_bridge inst.RngCoreInst seed 16`,
-`rustOtp inst seed` is perfectly secret: for every message sampler whose distribution has total
-mass 1, the message and the ciphertext are independent. The experiment calls `keygen` once, so the
-budget of 16 bytes covers it. The module docstring lists what the experiment does not cover. -/
+/-- Under `fill_bytes_bridge inst.RngCoreInst seed 16`, `rustOtp inst seed` is perfectly secret:
+for every message sampler whose distribution has total mass 1, the message and the ciphertext are
+independent. The experiment calls `keygen` once, so the budget of 16 bytes covers it. The module
+docstring lists what the experiment does not cover. -/
 theorem rustOtp_perfectSecrecy {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R)
-    (hspec : Spec.fill_bytes_spec inst.RngCoreInst)
     (hbridge : fill_bytes_bridge inst.RngCoreInst seed 16) :
     (rustOtp inst seed).perfectSecrecyAt :=
   SymmEncAlg.perfectSecrecyAt_of_ciphertextRowsEqualAt _ fun m₀ m₁ =>
-    (rustOtp_cipher inst seed hspec hbridge m₀).trans
+    (rustOtp_cipher inst seed hbridge m₀).trans
       (((otp_ciphertextRowsEqual m₀ m₁).map Result.ok).trans
-        (rustOtp_cipher inst seed hspec hbridge m₁).symm)
+        (rustOtp_cipher inst seed hbridge m₁).symm)
 
-/-- Under `fill_bytes_spec inst.RngCoreInst` and `fill_bytes_bridge inst.RngCoreInst seed 16`,
-`rustOtp inst seed` is complete: for every message, `keygen`, `encrypt` and `decrypt` return the
-message with probability 1. -/
+/-- Under `fill_bytes_bridge inst.RngCoreInst seed 16`, `rustOtp inst seed` is complete: for
+every message, `keygen`, `encrypt` and `decrypt` return the message with probability 1. -/
 theorem rustOtp_complete {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R)
-    (hspec : Spec.fill_bytes_spec inst.RngCoreInst)
     (hbridge : fill_bytes_bridge inst.RngCoreInst seed 16) :
     (rustOtp inst seed).Complete := by
   intro message
   let g : Result Block → Option Block := fun r =>
     toOption (r >>= fun k => (r >>= fun k => one_time_pad.encrypt k message) >>= fun c =>
       one_time_pad.decrypt k c)
-  have hk := (keygen_bridge inst seed hspec hbridge).map g
+  have hk := (keygen_bridge inst seed hbridge).map g
   have e : (rustOtp inst seed).completenessExperiment message =
       g <$> (do let rng ← seed; pure (Prod.fst <$> one_time_pad.keygen inst rng)) := by
     simp [SymmEncAlg.completenessExperiment, rustOtp, g, map_eq_bind_pure_comp]

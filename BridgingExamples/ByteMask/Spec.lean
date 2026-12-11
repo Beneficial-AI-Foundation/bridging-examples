@@ -14,16 +14,20 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- `mask` masks the byte `v` with a one-byte pad filled by one `fill_bytes` call. -/
-@[spec_for mask]
+/-- Mask `v` with a one-byte pad filled by one `fill_bytes` call. Return the pad and the masked
+byte. -/
+def mask {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8) : Result ((U8 × U8) × R) := do
+  let (rng1, pad) ← inst.fill_bytes rng (zeros 1#usize)
+  pure ((pad.val[0]!, v ^^^ pad.val[0]!), rng1)
+
+/-- `mask` returns the same result as `Spec.mask`. -/
+@[spec_for byte_mask.mask]
 theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)
     (rng : R) (v : U8) :
-    mask inst rng v =
-    (do
-      let (rng1, pad) ← inst.fill_bytes rng (zeros 1#usize)
-      pure ((pad.val[0]!, v ^^^ pad.val[0]!), rng1)) := by
-  simp only [mask, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq, zeros, pure_tc_eq]
+    byte_mask.mask inst rng v = Spec.mask inst rng v := by
+  simp only [byte_mask.mask, Spec.mask, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq,
+    zeros, pure_tc_eq]
   refine bind_congr_ok _ fun filled hfill => ?_
   have hlen : filled.2.val.length = 1 := by simpa using h _ _ _ _ hfill
   obtain ⟨byte, hbyte⟩ := List.length_eq_one_iff.mp hlen

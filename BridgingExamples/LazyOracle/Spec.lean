@@ -14,25 +14,33 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- `new` returns the oracle with no answers. -/
-@[spec_for LazyOracle.new]
-theorem new_spec : LazyOracle.new = pure { false_value := none, true_value := none } := rfl
+/-- The oracle with no answers. -/
+def LazyOracle.new : Result LazyOracle := pure { false_value := none, true_value := none }
 
-/-- `query` returns the answer of the oracle for `key`. On the first query of `key`, the answer is
-one byte filled by one `fill_bytes` call, and the oracle stores it. -/
-@[spec_for LazyOracle.query]
+/-- `new` returns the same result as `Spec.LazyOracle.new`. -/
+@[spec_for lazy_oracle.LazyOracle.new]
+theorem new_spec : lazy_oracle.LazyOracle.new = Spec.LazyOracle.new := rfl
+
+/-- Return the answer of the oracle for `key`. On the first query of `key`, the answer is one byte
+filled by one `fill_bytes` call, and the oracle stores it. -/
+def LazyOracle.query {R : Type} (inst : rand_core.RngCore R) (oracle : LazyOracle) (key : Bool)
+    (rng : R) : Result (U8 × LazyOracle × R) :=
+  match (if key then oracle.true_value else oracle.false_value) with
+  | none => do
+    let (rng1, filled) ← inst.fill_bytes rng (zeros 1#usize)
+    let value := filled.val[0]!
+    let stored := if key then { oracle with true_value := some value }
+      else { oracle with false_value := some value }
+    pure (value, stored, rng1)
+  | some value => pure (value, oracle, rng)
+
+/-- `query` returns the same result as `Spec.LazyOracle.query`. -/
+@[spec_for lazy_oracle.LazyOracle.query]
 theorem query_spec {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)
     (oracle : LazyOracle) (key : Bool) (rng : R) :
-    LazyOracle.query inst oracle key rng =
-    (match (if key then oracle.true_value else oracle.false_value) with
-    | none => do
-      let (rng1, filled) ← inst.fill_bytes rng (zeros 1#usize)
-      let value := filled.val[0]!
-      let stored := if key then { oracle with true_value := some value }
-        else { oracle with false_value := some value }
-      pure (value, stored, rng1)
-    | some value => pure (value, oracle, rng)) := by
+    lazy_oracle.LazyOracle.query inst oracle key rng =
+    Spec.LazyOracle.query inst oracle key rng := by
   have hfill : ∀ filled, inst.fill_bytes rng (zeros 1#usize) = .ok filled →
       ∃ byte, filled.2.val = [byte] := by
     intro filled hfilled
@@ -40,14 +48,14 @@ theorem query_spec {R : Type} (inst : rand_core.RngCore R)
     exact List.length_eq_one_iff.mp hlen
   cases key
   · cases hc : oracle.false_value <;>
-      simp only [LazyOracle.query, hc, Bool.false_eq_true, ↓reduceIte, Aeneas.Std.bind_ok, lift,
-        Array.to_slice_mut, uncurry_eq, pure_tc_eq, zeros]
+      simp only [lazy_oracle.LazyOracle.query, Spec.LazyOracle.query, hc, Bool.false_eq_true,
+        ↓reduceIte, Aeneas.Std.bind_ok, lift, Array.to_slice_mut, uncurry_eq, pure_tc_eq, zeros]
     refine bind_congr_ok _ fun filled hfilled => ?_
     obtain ⟨byte, hbyte⟩ := hfill filled (by simpa [zeros] using hfilled)
     simp [Array.from_slice, Array.index_usize, hbyte]
   · cases hc : oracle.true_value <;>
-      simp only [LazyOracle.query, hc, ↓reduceIte, Aeneas.Std.bind_ok, lift,
-        Array.to_slice_mut, uncurry_eq, pure_tc_eq, zeros]
+      simp only [lazy_oracle.LazyOracle.query, Spec.LazyOracle.query, hc, ↓reduceIte,
+        Aeneas.Std.bind_ok, lift, Array.to_slice_mut, uncurry_eq, pure_tc_eq, zeros]
     refine bind_congr_ok _ fun filled hfilled => ?_
     obtain ⟨byte, hbyte⟩ := hfill filled (by simpa [zeros] using hfilled)
     simp [Array.from_slice, Array.index_usize, hbyte]

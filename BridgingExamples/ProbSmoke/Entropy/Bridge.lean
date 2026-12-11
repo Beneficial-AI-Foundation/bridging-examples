@@ -56,7 +56,7 @@ theorem fill_random_bridge {R : Type} (rngCore : rand_core.RngCore R)
       let (n', filled) ← Crypto.fill_random n buffer
       let stateRng ← statesRng n'
       pure (Result.ok (stateRng, filled))) := by
-  simp only [Spec.fill_random_spec, Crypto.fill_random]
+  simp only [Spec.fill_random_spec, Spec.fill_random, Crypto.fill_random]
   exact h n buffer hn
 
 end prob_smoke.Entropy.Bridge

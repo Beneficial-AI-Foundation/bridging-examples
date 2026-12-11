@@ -45,7 +45,6 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
 /-- For `rng ← seed`, the key that `keygen(rng)` returns has the distribution of
 `Crypto.otp.keygen`. -/
 theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R)
-    (hspec : Spec.fill_bytes_spec inst.RngCoreInst)
     (hbridge : fill_bytes_bridge inst.RngCoreInst seed 16) :
     (do
       let rng ← seed
@@ -54,28 +53,18 @@ theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp
     (do
       let k ← otp.keygen
       pure (Result.ok k)) := by
-  -- A block is determined by its bytes: `ofBytes` gives back a block from its 16 bytes.
-  let ofBytes : List U8 → Block := fun bytes =>
-    if hb : bytes.length = 16 then Array.from bytes (by simpa using hb)
-    else Array.repeat 16#usize 0#u8
-  have hofBytes : ∀ key : Block, ofBytes key.val = key := fun key => by simp [ofBytes]
   -- Without the final state, `keygen` is a function of the one buffer that `fillBytes` fills.
   have hfactor : ∀ rng, Prod.fst <$> keygen inst rng =
-      (fun filled : List (Slice U8) => ofBytes filled[0]!.val) <$>
+      (fun filled : List (Slice U8) => arrayOf 16#usize filled[0]!) <$>
         fillBytes inst.RngCoreInst rng [zeros 16#usize] := by
     intro rng
-    have hspec := congrArg (fun r => (fun p : List U8 × R => ofBytes p.1) <$> r)
-      (Spec.keygen_spec inst hspec rng)
-    simp only [resultMap_eq_bind, uncurry_eq, pure_tc_eq, Aeneas.Std.bind_assoc,
-      Aeneas.Std.bind_ok, hofBytes] at hspec
-    simp only [fillBytes, resultMap_eq_bind, uncurry_eq, pure_tc_eq, Aeneas.Std.bind_assoc,
-      Aeneas.Std.bind_ok, List.getElem!_cons_zero]
-    exact hspec
+    simp only [Spec.keygen_spec, Spec.keygen, fillBytes, resultMap_eq_bind, uncurry_eq,
+      pure_tc_eq, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok, List.getElem!_cons_zero]
   simp only [hfactor]
   -- The assumption replaces the filled buffer by uniform bytes.
   refine (map_call (hbridge [zeros 16#usize] (by simp)) _).trans ?_
   simp only [Crypto.fillBytes, bind_assoc, pure_bind,
-    Crypto.fill_bytes, List.getElem!_cons_zero, sliceOfVector_val]
+    Crypto.fill_bytes, List.getElem!_cons_zero]
   -- The uniform bytes fill the 16-byte buffer, so they are the bytes of a block.
   refine (uniformVector_bind_congr (by simp : (zeros 16#usize).length = 16) _
     (fun w : List.Vector U8 16 =>
@@ -83,8 +72,8 @@ theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp
   · congr 2
     have hw : w.val.length = 16 := by simp
     rw [Array.eq_iff]
-    simp only [ofBytes, hw, ↓reduceDIte, Array.from_val]
-    exact (Array.from_val w.val (by simp)).symm
+    simp only [arrayOf, Array.from_slice, sliceOfVector_val, hw]
+    rfl
   · simp only [otp, Crypto.fill_bytes, bind_assoc, pure_bind]
     exact EvalDistEq.rfl
 

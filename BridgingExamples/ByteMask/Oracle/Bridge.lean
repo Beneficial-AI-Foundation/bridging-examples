@@ -60,7 +60,7 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
       (fun filled : List (Slice U8) => (filled[0]!.val[0]!, v ^^^ filled[0]!.val[0]!)) <$>
         fillBytes inst rng [zeros 1#usize] := by
     intro rng
-    simp only [Spec.mask_spec inst hspec, fillBytes, resultMap_eq_bind,
+    simp only [Spec.mask_spec inst hspec, Spec.mask, fillBytes, resultMap_eq_bind,
       uncurry_eq, pure_tc_eq, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok,
       List.getElem!_cons_zero]
   simp only [hfactor]
