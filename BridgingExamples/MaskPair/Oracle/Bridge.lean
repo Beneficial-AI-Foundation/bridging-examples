@@ -34,27 +34,16 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- From a state drawn from `seed`, `mask` returns what `Crypto.mask` returns.
-
-Preconditions:
-* `hspec`: `fill_bytes(rng, n)` returns `n` bytes.
-* `hbridge`: for `rng ← seed`, the first byte that `fill_bytes` returns is uniform.
-
-Postconditions:
-
-      rng ← seed
-      ((pad, masked), rng1) ← mask(rng, v)
-      return (pad, masked)
-    =ᵈ
-      pad ←$ U8
-      return (pad, v ⊕ pad)
--/
+/-- From a state drawn from `seed`, `mask` returns what `Crypto.mask` returns. -/
 theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+    -- `fill_bytes(rng, n)` returns `n` bytes.
     (hspec : Spec.fill_bytes_spec inst)
+    -- For `rng ← seed`, the first byte that `fill_bytes` returns is uniform.
     (hbridge : fill_bytes_bridge inst seed 1)
     (v : U8) :
     (do
       let rng ← seed
+      -- The result of `mask`, without the final generator state.
       pure (Prod.fst <$> mask inst rng v))
     =ᵈ
     (do
@@ -76,29 +65,16 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
   -- The one-byte buffer holds the one byte of `Crypto.fill_bytes`.
   exact uniformVector_one_bind (by simp) fun pad => pure (Result.ok (pad, v ^^^ pad))
 
-/-- From a state drawn from `seed`, `mask_pair` returns what `Crypto.mask_pair` returns.
-
-Preconditions:
-* `hspec`: `fill_bytes(rng, n)` returns `n` bytes.
-* `hbridge`: for `rng ← seed`, the first 2 bytes that `fill_bytes` returns are uniform.
-
-Postconditions:
-
-      rng ← seed
-      ((first, second), rng2) ← mask_pair(rng, v1, v2)
-      return (first, second)
-    =ᵈ
-      pad1 ←$ U8
-      c1 := v1 ⊕ pad1
-      pad2 ←$ U8
-      return ((pad1, c1), (pad2, (v2 ⊕ c1) ⊕ pad2))
--/
+/-- From a state drawn from `seed`, `mask_pair` returns what `Crypto.mask_pair` returns. -/
 theorem mask_pair_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+    -- `fill_bytes(rng, n)` returns `n` bytes.
     (hspec : Spec.fill_bytes_spec inst)
+    -- For `rng ← seed`, the first 2 bytes that `fill_bytes` returns are uniform.
     (hbridge : fill_bytes_bridge inst seed 2)
     (v1 v2 : U8) :
     (do
       let rng ← seed
+      -- The result of `mask_pair`, without the final generator state.
       pure (Prod.fst <$> mask_pair inst rng v1 v2))
     =ᵈ
     (do

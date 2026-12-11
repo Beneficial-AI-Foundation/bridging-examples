@@ -34,26 +34,15 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- From a state drawn from `seed`, `keygen` returns what `Crypto.otp.keygen` returns.
-
-Preconditions:
-* `hspec`: `fill_bytes(rng, n)` returns `n` bytes.
-* `hbridge`: for `rng ← seed`, the first 16 bytes that `fill_bytes` returns are uniform.
-
-Postconditions:
-
-      rng ← seed
-      (key, rng1) ← keygen(rng)
-      return key
-    =ᵈ
-      key ←$ U8^16
-      return key
--/
+/-- From a state drawn from `seed`, `keygen` returns what `Crypto.otp.keygen` returns. -/
 theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R)
+    -- `fill_bytes(rng, n)` returns `n` bytes.
     (hspec : Spec.fill_bytes_spec inst.RngCoreInst)
+    -- For `rng ← seed`, the first 16 bytes that `fill_bytes` returns are uniform.
     (hbridge : fill_bytes_bridge inst.RngCoreInst seed 16) :
     (do
       let rng ← seed
+      -- The result of `keygen`, without the final generator state.
       pure (Prod.fst <$> keygen inst rng))
     =ᵈ
     (do

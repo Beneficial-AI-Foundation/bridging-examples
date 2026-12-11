@@ -34,26 +34,14 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- From a state drawn from `seed`, `fill_random` fills the buffer as `Crypto.fill_random`
-does.
-
-Preconditions:
-* `hbridge`: for `rng ← seed`, the first `|buffer|` bytes that `fill_bytes` returns are uniform.
-
-Postconditions:
-
-      rng ← seed
-      (rng1, filled) ← fill_random(rng, buffer)
-      return filled
-    =ᵈ
-      bytes ←$ U8^|buffer|
-      return bytes
--/
+/-- From a state drawn from `seed`, `fill_random` fills the buffer as `Crypto.fill_random` does. -/
 theorem fill_random_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
     (buffer : Slice U8)
+    -- For `rng ← seed`, the first `|buffer|` bytes that `fill_bytes` returns are uniform.
     (hbridge : fill_bytes_bridge inst seed buffer.length) :
     (do
       let rng ← seed
+      -- The result of `fill_random`, without the final generator state.
       pure (Prod.snd <$> fill_random inst rng buffer))
     =ᵈ
     (do
