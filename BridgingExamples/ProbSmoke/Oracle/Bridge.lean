@@ -21,7 +21,7 @@ def fillBytes {R : Type} (inst : rand_core.RngCore R) :
     pure (bytes :: filled)
 
 /-- The assumed bridge of `fill_bytes`: from a generator state drawn from the distribution `seed`,
-it fills the buffers as `Crypto.fill_bytes` does, up to `n` bytes in total. -/
+it fills buffers of at most `n` bytes in total as `Crypto.fill_bytes` does. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
 def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
     (n : ℕ) : Prop :=
@@ -38,7 +38,7 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
 does.
 
 Preconditions:
-* `hbridge`: for `rng ← seed`, `fill_bytes` returns uniform bytes, up to `|buffer|` bytes in total.
+* `hbridge`: for `rng ← seed`, the first `|buffer|` bytes that `fill_bytes` returns are uniform.
 
 Postconditions:
 
