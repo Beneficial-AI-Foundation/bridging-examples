@@ -8,15 +8,7 @@ namespace etm.Spec
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
 /-- `keygen` takes the 32 bytes of the encryption key, then the 32 bytes of the MAC key, from the
-generator, in state `rng`.
-
-Postconditions:
-
-    keygen(rng) =
-      (rng1, enc_key) ← fill_bytes(rng, 32)
-      (rng2, mac_key) ← fill_bytes(rng1, 32)
-      return ((enc_key, mac_key), rng2)
--/
+generator, in state `rng`. -/
 @[spec_for keygen]
 theorem keygen_spec {R : Type} (inst : rand_core.RngCore R) (rng : R) :
     keygen inst rng =
@@ -29,16 +21,7 @@ theorem keygen_spec {R : Type} (inst : rand_core.RngCore R) (rng : R) :
     pure_tc_eq]
 
 /-- `encrypt` takes the 12 bytes of the nonce from the generator, in state `rng`, encrypts
-`message` under the nonce, and authenticates the nonce and the ciphertext.
-
-Postconditions:
-
-    encrypt(rng, keys, message) =
-      (rng1, nonce) ← fill_bytes(rng, 12)
-      body ← cipher.encrypt(keys.enc_key, nonce, message)
-      tag ← mac.authenticate(keys.mac_key, nonce, body)
-      return ((nonce, body, tag), rng1)
--/
+`message` under the nonce, and authenticates the nonce and the ciphertext. -/
 @[spec_for encrypt]
 theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
     (macInst : Mac M) (rng : R) (cipher : E) (mac : M) (keys : Keys)
@@ -53,15 +36,7 @@ theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : C
   simp only [encrypt, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq, zeros, arrayOf,
     pure_tc_eq]
 
-/-- `decrypt` checks the tag, then decrypts. It returns `none` if the tag is wrong.
-
-Postconditions:
-
-    decrypt(keys, (nonce, body, tag)) =
-      valid ← mac.verify(keys.mac_key, nonce, body, tag)
-      if valid: cipher.decrypt(keys.enc_key, nonce, body)
-      else: return none
--/
+/-- `decrypt` checks the tag, then decrypts. It returns `none` if the tag is wrong. -/
 @[spec_for decrypt]
 theorem decrypt_spec {E M : Type} (cipherInst : Cipher E) (macInst : Mac M) (cipher : E)
     (mac : M) (keys : Keys) (ciphertext : Ciphertext) :

@@ -28,8 +28,8 @@ def Crypto.fillBytes : List (Slice U8) → ProbComp (List (Slice U8))
     let filled ← Crypto.fillBytes buffers
     pure (sliceOfVector buffer bytes :: filled)
 
-/-- The assumed bridge of `fill_bytes`: from a generator state drawn from the distribution `seed`,
-it fills buffers of at most `n` bytes in total as `Crypto.fill_bytes` does. -/
+/-- If `totalBytes(buffers) ≤ n`, then for `rng ← seed`, `fillBytes(rng, buffers)` has the
+distribution of `Crypto.fillBytes(buffers)`. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
 def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
     (n : ℕ) : Prop :=
@@ -42,15 +42,13 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- From a state drawn from `seed`, `keygen` returns what `Crypto.otp.keygen` returns. -/
+/-- For `rng ← seed`, the result of `keygen(rng)`, without the generator state, has the
+distribution of `Crypto.otp.keygen`. -/
 theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R)
-    -- `fill_bytes(rng, n)` returns `n` bytes.
     (hspec : Spec.fill_bytes_spec inst.RngCoreInst)
-    -- For `rng ← seed`, the first 16 bytes that `fill_bytes` returns are uniform.
     (hbridge : fill_bytes_bridge inst.RngCoreInst seed 16) :
     (do
       let rng ← seed
-      -- The result of `keygen`, without the final generator state.
       pure (Prod.fst <$> keygen inst rng))
     =ᵈ
     (do

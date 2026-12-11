@@ -7,25 +7,14 @@ namespace one_time_pad.Oracle.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- The assumed spec of `fill_bytes`: if `fill_bytes(rng, buffer)` returns `(rng1, filled)`, then
-`|filled| = |buffer|`. -/
+/-- If `fill_bytes(rng, buffer)` returns `(rng1, filled)`, then `|filled| = |buffer|`. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
 def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
   ∀ rng buffer rng1 filled,
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- `keygen` takes the 16 bytes of the key from the generator, in state `rng`.
-
-Preconditions:
-* `h`: `fill_bytes(rng, n)` returns `n` bytes.
-
-Postconditions:
-
-    keygen(rng) =
-      (rng1, key) ← fill_bytes(rng, 16)
-      return (key, rng1)
--/
+/-- `keygen` takes the 16 bytes of the key from the generator, in state `rng`. -/
 @[spec_for keygen]
 theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R)
     (h : fill_bytes_spec inst.RngCoreInst)
