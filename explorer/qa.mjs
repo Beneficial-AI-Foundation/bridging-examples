@@ -1,6 +1,7 @@
 // Optional visual QA. Run only in an environment with permitted browser access.
-// Checks selection, bridge methods, focus and resizing of explorer/site/index.html at three
-// widths in Playwright (ETM_PLAYWRIGHT_MODULE locates it); screenshots go to .tools/explorer-qa/.
+// Checks selection, bridge methods, focus, opened declarations and resizing of
+// explorer/site/index.html at three widths in Playwright (ETM_PLAYWRIGHT_MODULE locates it);
+// screenshots go to .tools/explorer-qa/.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -63,7 +64,8 @@ try {
       const code = panel.locator(`[data-line="${entry.selection || entry.start}"] code`);
       await code.scrollIntoViewIfNeeded();
       const scroll = await panel.evaluate(el => ({ top: el.scrollTop, left: el.scrollLeft }));
-      await code.click();
+      // At the start of the line: further along, a name may open its declaration instead.
+      await code.click({ position: { x: 3, y: 3 } });
       assert.equal(await page.locator('#item-picker').inputValue(), 'field_mask');
       assert.equal(new URL(await page.url()).hash.includes('item=field_mask'), true);
       assert.deepEqual(await page.locator(`#pane-body-${stage}`).evaluate(el =>
@@ -72,6 +74,18 @@ try {
         if (Array.isArray(mask[other]) && !mask[other].length) continue;
         assert(await page.locator(`#pane-body-${other} .focused`).count() > 0);
       }
+    }
+    // With Verso's rendering, a name declared in the example's Lean files opens its declaration
+    // on a click, and Back returns the panel to what it showed.
+    if (await page.locator('#verso-data').count()) {
+      const name = page.locator('#pane-body-aeneas .token.opens').first();
+      await name.scrollIntoViewIfNeeded();
+      await name.click();
+      assert(await page.locator('.line.active-addition').count() > 0);
+      assert.equal(await page.locator('#item-picker').inputValue(), 'field_mask');
+      await page.locator('[data-back]').click();
+      assert.equal(await page.locator('[data-back]').count(), 0);
+      assert.equal(await page.locator('.line.active-addition').count(), 0);
     }
     if (width > 760) {
       await page.locator('#example-picker').selectOption('Commitment');
