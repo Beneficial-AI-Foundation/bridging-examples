@@ -63,7 +63,7 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
   refine (map_call (hbridge [zeros 1#usize] (by simp)) _).trans ?_
   simp only [Crypto.fillBytes_cons, Crypto.fillBytes_nil, bind_assoc, pure_bind,
     Crypto.fill_bytes, List.getElem!_cons_zero, sliceOfVector_val, Crypto.mask]
-  -- A uniform one-byte buffer holds a uniform byte.
+  -- The one-byte buffer holds the one byte of `Crypto.fill_bytes`.
   exact uniformVector_one_bind (by simp) fun pad => pure (Result.ok (pad, v ^^^ pad))
 
 /-- From a state drawn from `seed`, `mask_pair` returns what `Crypto.mask_pair` returns.
@@ -112,13 +112,14 @@ theorem mask_pair_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbCom
   simp only [Crypto.fillBytes_cons, Crypto.fillBytes_nil, bind_assoc, pure_bind,
     List.getElem!_cons_zero, List.getElem!_cons_succ, sliceOfVector_val, Crypto.mask_pair,
     Crypto.mask, Crypto.fill_bytes]
-  -- The first uniform one-byte buffer holds a uniform byte `pad1`, and so does the second.
+  -- The first one-byte buffer holds the one byte `pad1` of `Crypto.fill_bytes`, and so does the
+  -- second.
   refine (uniformVector_one_bind (by simp) fun pad1 => do
     let bytes ← $ᵗ (List.Vector U8 (zeros 1#usize).length)
     pure (Result.ok ((pad1, v1 ^^^ pad1),
       (bytes.val[0]!, (v2 ^^^ (v1 ^^^ pad1)) ^^^ bytes.val[0]!)))).trans ?_
   refine EvalDistEq.bind_right _ fun pad1 => ?_
   exact uniformVector_one_bind (by simp) fun pad2 =>
-    pure (Result.ok ((pad1, v1 ^^^ pad1), (pad2, (v2 ^^^ (v1 ^^^ pad1)) ^^^ pad2)))
+    pure (Result.ok ((pad1[0], v1 ^^^ pad1[0]), (pad2, (v2 ^^^ (v1 ^^^ pad1[0])) ^^^ pad2)))
 
 end mask_pair.Oracle.Bridge

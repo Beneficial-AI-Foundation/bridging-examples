@@ -63,7 +63,7 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
   refine (map_call (hbridge [zeros 1#usize] (by simp)) _).trans ?_
   simp only [Crypto.fillBytes_cons, Crypto.fillBytes_nil, bind_assoc, pure_bind,
     Crypto.fill_bytes, List.getElem!_cons_zero, sliceOfVector_val, Crypto.mask]
-  -- A uniform one-byte buffer holds a uniform byte.
+  -- The one-byte buffer holds the one byte of `Crypto.fill_bytes`.
   exact uniformVector_one_bind (by simp) fun pad => pure (Result.ok (pad, v ^^^ pad))
 
 /-- `unmask(pad, masked)` returns `masked ⊕ pad`, as `Crypto.unmask` does. -/

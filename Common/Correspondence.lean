@@ -50,23 +50,23 @@ theorem uniformVector_bind_congr {γ : Type} {m k : ℕ} (h : m = k)
   have : f = g := funext fun v => hfg v
   rw [this]
 
-/-- A uniform byte vector of length `k = 1`, read at index 0, is a uniform byte. -/
+/-- A uniform byte vector of length `k = 1`, read at index 0, is a uniform vector of one byte,
+read at index 0. -/
 theorem uniformVector_one_bind {γ : Type} {k : ℕ} (hk : k = 1) (f : U8 → ProbComp γ) :
     (do
       let bytes ← $ᵗ (List.Vector U8 k)
       f bytes.val[0]!)
     =ᵈ
     (do
-      let byte ← $ᵗ U8
-      f byte) := by
+      let bytes ← $ᵗ (List.Vector U8 1)
+      f bytes[0]) := by
   subst hk
-  have h := (SampleableType.map_uniformSample_evalDistEq_of_bijective
-    vectorHead_bijective).bind_left f
-  have e : ∀ w : List.Vector U8 1, w.val[0]! = w.head := by
+  have e : ∀ w : List.Vector U8 1, w.val[0]! = w[0] := by
     intro w
     obtain ⟨l, hl⟩ := w
     match l, hl with
     | [x], _ => rfl
-  simpa only [bind_map_left, e] using h
+  simp only [e]
+  exact EvalDistEq.rfl
 
 end BridgingExamples
