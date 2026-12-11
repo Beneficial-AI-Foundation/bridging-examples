@@ -73,7 +73,7 @@ def tapeFill : List U8 → Slice U8 → Result (List U8 × Slice U8) := fun tape
   if s.length ≤ tape.length then Result.ok (tape.drop s.length, tapePrefix s tape)
   else Result.fail .panic
 
-/-- If `tapeFill(tape, buffer)` returns `(tape1, filled)`, then `|filled| = |buffer|`. -/
+/-- `tapeFill` returns a buffer of the same length as the buffer it is given. -/
 theorem tapeFill_length (tape : List U8) (buffer : Slice U8) (tape1 : List U8) (filled : Slice U8)
     (h : tapeFill tape buffer = .ok (tape1, filled)) : filled.length = buffer.length := by
   unfold tapeFill at h

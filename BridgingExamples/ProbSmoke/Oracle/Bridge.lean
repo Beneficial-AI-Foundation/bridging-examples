@@ -4,7 +4,7 @@ import Common.Correspondence
 import Common.Metadata
 import Common.Oracle.Buffers
 
-/-! Randomness as uniform answers to a fixed list of `fill_bytes` calls. -/
+/-! Randomness as uniform bytes returned by `fill_bytes`. -/
 
 namespace prob_smoke.Oracle.Bridge
 
@@ -42,8 +42,8 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- For `rng ← seed`, the result of `fill_random(rng, buffer)`, without the generator state, has
-the distribution of `Crypto.fill_random(|buffer|)`. -/
+/-- For `rng ← seed`, the bytes that `fill_random(rng, buffer)` returns have the distribution of
+`Crypto.fill_random(|buffer|)`. -/
 theorem fill_random_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
     (buffer : Slice U8)
     (hbridge : fill_bytes_bridge inst seed buffer.length) :

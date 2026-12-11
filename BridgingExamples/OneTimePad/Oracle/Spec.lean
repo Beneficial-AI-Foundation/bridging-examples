@@ -7,7 +7,7 @@ namespace one_time_pad.Oracle.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- If `fill_bytes(rng, buffer)` returns `(rng1, filled)`, then `|filled| = |buffer|`. -/
+/-- `fill_bytes` returns a buffer of the same length as the buffer it is given. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
 def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
   ∀ rng buffer rng1 filled,

@@ -4,7 +4,7 @@ import Common.Correspondence
 import Common.Metadata
 import Common.Oracle.Buffers
 
-/-! Randomness as uniform answers to a fixed list of `fill_bytes` calls. -/
+/-! Randomness as uniform bytes returned by `fill_bytes`. -/
 
 namespace one_time_pad.Oracle.Bridge
 
@@ -42,8 +42,8 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- For `rng ← seed`, the result of `keygen(rng)`, without the generator state, has the
-distribution of `Crypto.otp.keygen`. -/
+/-- For `rng ← seed`, the key that `keygen(rng)` returns has the distribution of
+`Crypto.otp.keygen`. -/
 theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R)
     (hspec : Spec.fill_bytes_spec inst.RngCoreInst)
     (hbridge : fill_bytes_bridge inst.RngCoreInst seed 16) :
@@ -90,7 +90,7 @@ theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp
 
 theorem xorBlock_eq_xor (a b : Block) : Spec.xorBlock a b = xor a b := rfl
 
-/-- `encrypt(key, message)` returns `key ⊕ message`, as `Crypto.otp.encrypt` does. -/
+/-- `encrypt` returns the same ciphertext as `Crypto.otp.encrypt`. -/
 theorem encrypt_bridge (key message : Block) :
     (pure (encrypt key message) : ProbComp _) =ᵈ
     (do let c ← otp.encrypt key message
@@ -103,7 +103,7 @@ def toOption {α : Type} (r : Result α) : Option α :=
   | .ok a => some a
   | _ => none
 
-/-- `decrypt(key, c)` returns `key ⊕ c`, as `Crypto.otp.decrypt` does. -/
+/-- `decrypt` returns the same message as `Crypto.otp.decrypt`. -/
 theorem decrypt_bridge (key c : Block) :
     (pure (toOption (decrypt key c)) : ProbComp _) = otp.decrypt key c := by
   simp [otp, decrypt, Spec.encrypt_eq, xorBlock_eq_xor, toOption]

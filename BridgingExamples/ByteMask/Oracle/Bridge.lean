@@ -4,7 +4,7 @@ import Common.Correspondence
 import Common.Metadata
 import Common.Oracle.Buffers
 
-/-! Randomness as uniform answers to a fixed list of `fill_bytes` calls. -/
+/-! Randomness as uniform bytes returned by `fill_bytes`. -/
 
 namespace byte_mask.Oracle.Bridge
 
@@ -42,7 +42,7 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- For `rng ← seed`, the result of `mask(rng, v)`, without the generator state, has the
+/-- For `rng ← seed`, the pad and the masked byte that `mask(rng, v)` returns have the
 distribution of `Crypto.mask(v)`. -/
 theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
     (hspec : Spec.fill_bytes_spec inst)
@@ -71,7 +71,7 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
   -- The one-byte buffer holds the one byte of `Crypto.fill_bytes`.
   exact uniformVector_one_bind (by simp) fun pad => pure (Result.ok (pad, v ^^^ pad))
 
-/-- `unmask(pad, masked)` returns `masked ⊕ pad`, as `Crypto.unmask` does. -/
+/-- `unmask` returns the same byte as `Crypto.unmask`. -/
 theorem unmask_bridge (pad masked : U8) :
     (pure (unmask pad masked) : ProbComp _)
     =ᵈ
