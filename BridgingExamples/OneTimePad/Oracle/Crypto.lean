@@ -19,14 +19,6 @@ def xor (a b : Block) : Block :=
 def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
   $ᵗ (List.Vector U8 length)
 
-/-- Fill each buffer with `fill_bytes`. -/
-def fillBytes : List (Slice U8) → ProbComp (List (Slice U8))
-  | [] => pure []
-  | buffer :: buffers => do
-    let bytes ← fill_bytes buffer.length
-    let filled ← fillBytes buffers
-    pure (sliceOfVector buffer bytes :: filled)
-
 /-- The one-time pad on 16-byte blocks. `keygen` fills a 16-byte key with `fill_bytes`, as the Rust
 `keygen` does, and `encrypt` and `decrypt` XOR with the key. A key must encrypt only one message:
 two ciphertexts under one key reveal the XOR of the two messages. It gives no integrity: a change

@@ -20,6 +20,14 @@ def fillBytes {R : Type} (inst : rand_core.RngCore R) :
     let filled ← fillBytes inst rng1 buffers
     pure (bytes :: filled)
 
+/-- Fill each buffer with `Crypto.fill_bytes`. -/
+def Crypto.fillBytes : List (Slice U8) → ProbComp (List (Slice U8))
+  | [] => pure []
+  | buffer :: buffers => do
+    let bytes ← Crypto.fill_bytes buffer.length
+    let filled ← Crypto.fillBytes buffers
+    pure (sliceOfVector buffer bytes :: filled)
+
 /-- The assumed bridge of `fill_bytes`: from a generator state drawn from the distribution `seed`,
 it fills buffers of at most `n` bytes in total as `Crypto.fill_bytes` does. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
