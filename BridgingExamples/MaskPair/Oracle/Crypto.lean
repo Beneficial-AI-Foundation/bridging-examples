@@ -1,0 +1,29 @@
+import BridgingExamples.MaskPair.Aeneas
+import Common.Byte
+import Common.Metadata
+import VCVio.OracleComp.ProbComp.Basic
+
+namespace mask_pair.Oracle.Crypto
+
+open Aeneas.Std
+
+/-- `length` uniform bytes. -/
+@[crypto_for rand_core.RngCore.fill_bytes]
+def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
+  $ᵗ (List.Vector U8 length)
+
+/-- Mask `v` with a uniform pad. Return the pad and the masked byte. -/
+def mask (v : U8) : ProbComp (U8 × U8) := do
+  let pad ← $ᵗ U8
+  pure (pad, v ^^^ pad)
+
+-- The crate and the function have the same name, `mask_pair`.
+set_option linter.dupNamespace false in
+/-- Mask two bytes by two calls of `mask`, each with a fresh pad. The second input is `v2`
+combined by XOR with the first masked byte. Return the pad and the masked byte of each call. -/
+def mask_pair (v1 v2 : U8) : ProbComp ((U8 × U8) × (U8 × U8)) := do
+  let first ← mask v1
+  let second ← mask (v2 ^^^ first.2)
+  pure (first, second)
+
+end mask_pair.Oracle.Crypto

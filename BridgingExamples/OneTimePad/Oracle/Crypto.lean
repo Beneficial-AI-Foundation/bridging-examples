@@ -14,9 +14,9 @@ abbrev Block : Type := Array U8 16#usize
 def xor (a b : Block) : Block :=
   Array.from (List.zipWith (· ^^^ ·) a.val b.val) (by simp)
 
-/-- `length` uniform bytes. This is the Crypto counterpart of the generator method `fill_bytes`.
-The bridge assumes that the extracted `fill_bytes` gives bytes with this distribution. -/
-def rand_core.RngCore.fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
+/-- `length` uniform bytes. -/
+@[crypto_for rand_core.RngCore.fill_bytes]
+def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
   $ᵗ (List.Vector U8 length)
 
 /-- The one-time pad on 16-byte blocks. `keygen` fills a 16-byte key with `fill_bytes`, as the Rust
@@ -26,7 +26,7 @@ to a bit of the ciphertext changes the same bit of the decrypted message. -/
 @[crypto_for keygen encrypt decrypt]
 def otp : SymmEncAlg ProbComp Block Block Block where
   keygen := do
-    let bytes ← rand_core.RngCore.fill_bytes 16
+    let bytes ← fill_bytes 16
     pure ((arrayEquiv (n := 16#usize)).symm bytes)
   encrypt k m := pure (xor k m)
   decrypt k c := pure (some (xor k c))

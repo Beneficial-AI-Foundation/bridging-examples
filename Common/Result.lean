@@ -39,6 +39,10 @@ theorem resultCases {α : Type} {motive : Aeneas.Std.Result α → Prop}
   change Aeneas.Std.bind .div (fun a => .ok (f a)) = _
   simp
 
+/-- `f <$> x` is `x` followed by `ok (f a)` on its value `a`. -/
+theorem resultMap_eq_bind {α β : Type} (f : α → β) (x : Aeneas.Std.Result α) :
+    f <$> x = Aeneas.Std.bind x (fun a => .ok (f a)) := rfl
+
 @[simp] theorem uncurry_eq {α β γ : Type} (f : α → β → γ) :
     Aeneas.Std.uncurry f = fun p => f p.1 p.2 := by
   funext p
