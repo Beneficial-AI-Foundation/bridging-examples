@@ -14,7 +14,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- `commit` hashes `message` with a one-byte salt that the generator fills from its state `rng`. -/
+/-- `commit` hashes `message` with a one-byte salt filled by one `fill_bytes` call. -/
 @[spec_for commit]
 theorem commit_spec {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)

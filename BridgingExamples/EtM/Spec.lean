@@ -7,8 +7,8 @@ namespace etm.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- `keygen` takes the 32 bytes of the encryption key, then the 32 bytes of the MAC key, from the
-generator, in state `rng`. -/
+/-- `keygen` fills the 32 bytes of the encryption key, then the 32 bytes of the MAC key, each with
+one `fill_bytes` call. -/
 @[spec_for keygen]
 theorem keygen_spec {R : Type} (inst : rand_core.RngCore R) (rng : R) :
     keygen inst rng =
@@ -20,8 +20,8 @@ theorem keygen_spec {R : Type} (inst : rand_core.RngCore R) (rng : R) :
   simp only [keygen, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq, zeros, arrayOf,
     pure_tc_eq]
 
-/-- `encrypt` takes the 12 bytes of the nonce from the generator, in state `rng`, encrypts
-`message` under the nonce, and authenticates the nonce and the ciphertext. -/
+/-- `encrypt` fills the 12 bytes of the nonce with one `fill_bytes` call, encrypts `message` under
+the nonce, and authenticates the nonce and the ciphertext. -/
 @[spec_for encrypt]
 theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
     (macInst : Mac M) (rng : R) (cipher : E) (mac : M) (keys : Keys)

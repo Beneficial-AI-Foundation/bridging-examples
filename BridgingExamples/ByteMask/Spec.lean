@@ -14,7 +14,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- `mask` masks the byte `v` with a one-byte pad that the generator fills from its state `rng`. -/
+/-- `mask` masks the byte `v` with a one-byte pad filled by one `fill_bytes` call. -/
 @[spec_for mask]
 theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)

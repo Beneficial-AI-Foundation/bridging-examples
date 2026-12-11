@@ -14,7 +14,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- `keygen` takes the 16 bytes of the key from the generator, in state `rng`. -/
+/-- `keygen` fills the 16 bytes of the key with one `fill_bytes` call. -/
 @[spec_for keygen]
 theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R)
     (h : fill_bytes_spec inst.RngCoreInst)

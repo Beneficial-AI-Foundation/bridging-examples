@@ -19,7 +19,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
 theorem new_spec : LazyOracle.new = pure { false_value := none, true_value := none } := rfl
 
 /-- `query` returns the answer of the oracle for `key`. On the first query of `key`, the answer is
-one byte that the generator fills from its state `rng`, and the oracle stores it. -/
+one byte filled by one `fill_bytes` call, and the oracle stores it. -/
 @[spec_for LazyOracle.query]
 theorem query_spec {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)

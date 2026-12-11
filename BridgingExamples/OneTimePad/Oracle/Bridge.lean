@@ -10,8 +10,8 @@ namespace one_time_pad.Oracle.Bridge
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle one_time_pad.Oracle.Crypto
 
-/-- Fill each buffer with the extracted `fill_bytes`, passing the generator state from each call to
-the next. -/
+/-- Fill each buffer with the extracted `fill_bytes`, passing the state that each call returns to
+the next call. -/
 def fillBytes {R : Type} (inst : rand_core.RngCore R) :
     R → List (Slice U8) → Result (List (Slice U8))
   | _, [] => pure []
