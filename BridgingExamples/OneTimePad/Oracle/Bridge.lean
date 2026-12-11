@@ -2,13 +2,23 @@ import BridgingExamples.OneTimePad.Oracle.Spec
 import BridgingExamples.OneTimePad.Oracle.Crypto
 import Common.Correspondence
 import Common.Metadata
-import Common.Oracle.FillBytes
+import Common.Oracle.Buffers
 
 /-! Randomness as uniform answers to a fixed list of `fill_bytes` calls. -/
 
 namespace one_time_pad.Oracle.Bridge
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle one_time_pad.Oracle.Crypto
+
+/-- Fill each buffer with the extracted `fill_bytes`, passing the generator state from each call to
+the next. -/
+def fillBytes {R : Type} (inst : rand_core.RngCore R) :
+    R → List (Slice U8) → Result (List (Slice U8))
+  | _, [] => pure []
+  | rng, buffer :: buffers => do
+    let (rng1, bytes) ← inst.fill_bytes rng buffer
+    let filled ← fillBytes inst rng1 buffers
+    pure (bytes :: filled)
 
 /-- The assumed bridge of `fill_bytes`: from a generator state drawn from the distribution `seed`,
 it fills the buffers as `Crypto.fill_bytes` does, up to `n` bytes in total. -/
@@ -18,10 +28,10 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R
   ∀ buffers, totalBytes buffers ≤ n →
     (do
       let rng ← seed
-      pure (fillBytes inst.fill_bytes rng buffers))
+      pure (fillBytes inst rng buffers))
     =ᵈ
     (do
-      let filled ← Crypto.fillBytes Crypto.fill_bytes buffers
+      let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
 /-- From a state drawn from `seed`, `keygen` returns what `Crypto.otp.keygen` returns.
@@ -57,19 +67,19 @@ theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp
   -- Without the final state, `keygen` is a function of the one buffer that `fillBytes` fills.
   have hfactor : ∀ rng, Prod.fst <$> keygen inst rng =
       (fun filled : List (Slice U8) => ofBytes filled[0]!.val) <$>
-        fillBytes inst.RngCoreInst.fill_bytes rng [zeros 16#usize] := by
+        fillBytes inst.RngCoreInst rng [zeros 16#usize] := by
     intro rng
     have hspec := congrArg (fun r => (fun p : List U8 × R => ofBytes p.1) <$> r)
       (Spec.keygen_spec inst hspec rng)
     simp only [resultMap_eq_bind, uncurry_eq, pure_tc_eq, Aeneas.Std.bind_assoc,
       Aeneas.Std.bind_ok, hofBytes] at hspec
-    simp only [fillBytes_cons, fillBytes_nil, resultMap_eq_bind, Aeneas.Std.bind_assoc,
+    simp only [fillBytes, resultMap_eq_bind, uncurry_eq, pure_tc_eq, Aeneas.Std.bind_assoc,
       Aeneas.Std.bind_ok, List.getElem!_cons_zero]
     exact hspec
   simp only [hfactor]
   -- The assumption replaces the filled buffer by uniform bytes.
   refine (map_call (hbridge [zeros 16#usize] (by simp)) _).trans ?_
-  simp only [Crypto.fillBytes_cons, Crypto.fillBytes_nil, bind_assoc, pure_bind,
+  simp only [Crypto.fillBytes, bind_assoc, pure_bind,
     Crypto.fill_bytes, List.getElem!_cons_zero, sliceOfVector_val]
   -- The uniform bytes fill the 16-byte buffer, so they are the bytes of a block.
   refine (uniformVector_bind_congr (by simp : (zeros 16#usize).length = 16) _

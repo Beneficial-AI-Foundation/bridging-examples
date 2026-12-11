@@ -1,7 +1,7 @@
 import BridgingExamples.OneTimePad.Aeneas
 import Common.Result
 import Common.Metadata
-import Common.Oracle.Zeros
+import Common.Oracle.Buffers
 
 namespace one_time_pad.Oracle.Spec
 

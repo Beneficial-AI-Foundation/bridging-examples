@@ -1,7 +1,7 @@
 import BridgingExamples.ByteMask.Aeneas
 import Common.Result
 import Common.Metadata
-import Common.Oracle.Zeros
+import Common.Oracle.Buffers
 
 namespace byte_mask.Spec
 
