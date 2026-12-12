@@ -3,6 +3,8 @@ import Common.Byte
 import Common.Metadata
 import VCVio.OracleComp.ProbComp.Basic
 
+set_option linter.dupNamespace false
+
 namespace mask_pair.Oracle.Crypto
 
 open Aeneas.Std
@@ -22,8 +24,6 @@ def mask (v : U8) : ProbComp (U8 × U8) := do
   let pad ← fill_bytes 1
   pure (pad[0], v ^^^ pad[0])
 
--- The crate and the function have the same name, `mask_pair`.
-set_option linter.dupNamespace false in
 /-- The program of `mask_pair`:
 
     mask_pair(v1, v2) =

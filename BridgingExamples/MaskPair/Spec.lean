@@ -3,6 +3,8 @@ import Common.Result
 import Common.Metadata
 import Common.Oracle.Buffers
 
+set_option linter.dupNamespace false
+
 namespace mask_pair.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
@@ -37,8 +39,6 @@ theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
   obtain ⟨byte, hbyte⟩ := List.length_eq_one_iff.mp hlen
   simp [Array.from_slice, Array.index_usize, hbyte]
 
--- The crate and the function have the same name, `mask_pair`.
-set_option linter.dupNamespace false in
 /-- The program of `mask_pair`:
 
     mask_pair(rng, v1, v2) =
