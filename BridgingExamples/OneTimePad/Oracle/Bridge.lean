@@ -1,5 +1,6 @@
 import BridgingExamples.OneTimePad.Oracle.Spec
 import BridgingExamples.OneTimePad.Oracle.Crypto
+import BridgingExamples.OneTimePad.Oracle.FillBytes
 import Common.Correspondence
 import Common.Metadata
 import Common.Oracle.Buffers
@@ -9,24 +10,6 @@ import Common.Oracle.Buffers
 namespace one_time_pad.Oracle.Bridge
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle one_time_pad.Oracle.Crypto
-
-/-- Fill each buffer with the extracted `fill_bytes`, passing the state that each call returns to
-the next call. -/
-def fillBytes {R : Type} (inst : rand_core.RngCore R) :
-    R → List (Slice U8) → Result (List (Slice U8))
-  | _, [] => pure []
-  | rng, buffer :: buffers => do
-    let (rng1, bytes) ← inst.fill_bytes rng buffer
-    let filled ← fillBytes inst rng1 buffers
-    pure (bytes :: filled)
-
-/-- Fill each buffer with `Crypto.fill_bytes`. -/
-def Crypto.fillBytes : List (Slice U8) → ProbComp (List (Slice U8))
-  | [] => pure []
-  | buffer :: buffers => do
-    let bytes ← Crypto.fill_bytes buffer.length
-    let filled ← Crypto.fillBytes buffers
-    pure (sliceOfVector buffer bytes :: filled)
 
 /-- If `totalBytes(buffers) ≤ n`, then for `rng ← seed`, `fillBytes(rng, buffers)` has the
 distribution of `Crypto.fillBytes(buffers)`. -/
