@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, relative, basename } from 'node:path';
 import { createHash } from 'node:crypto';
-import { examples, root, walk, sharedFileBridges } from '../scripts/examples.mjs';
+import { examples, root, walk, sharedFileBridges, byMethodOrder } from '../scripts/examples.mjs';
 import { opaqueFunctionNames, auditDeclarations, declarationEvidence, isCheckedTheorem, isAssumption } from './trust.mjs';
 
 export const hash = text => createHash('sha256').update(text).digest('hex');
@@ -272,7 +272,7 @@ export function discover(base = root, configs = examples(base)) {
         assumed: items.filter(i => assumed(i)).length,
       } };
     };
-    const folders = [...new Set(Object.values(example.files).map(f => f.method).filter(Boolean))].sort();
+    const folders = [...new Set(Object.values(example.files).map(f => f.method).filter(Boolean))].sort(byMethodOrder);
     assert(!folders.length || !example.files[`${config.dir}/Bridge.lean`],
       `${config.dir}/Bridge.lean is beside bridge folders; move it into a folder of its own`);
     example.methods = folders.map(id => {
