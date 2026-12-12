@@ -1,0 +1,10 @@
+{
+  "crate": "mlkem_generate",
+  "sha256": {
+    "BridgingExamples/MlKemGenerate/rust/Cargo.lock": "e0374a03aa1319d1bca73151d265c034a2a3039d82c64247258875ecbad9c62b",
+    "BridgingExamples/MlKemGenerate/rust/Cargo.toml": "22930a6423c6de1cd63a4479267c56e8da345b77deba0cecdd8d45464b7e1a2a",
+    "BridgingExamples/MlKemGenerate/rust/src/lib.rs": "892b3b91439cc047f005791e47304e969ac53014fe8c1e0e58a623b4a445c601",
+    "BridgingExamples/MlKemGenerate/Aeneas.lean": "c5e3ca766dfcad652415bf28190d32c7a8645fb74a0560a1f7486391db21cc49",
+    "BridgingExamples/MlKemGenerate/translation.json": "f381d895f8f166906e3ddf5056fc468978c876b501044a848cb11e2056cb0866"
+  }
+}

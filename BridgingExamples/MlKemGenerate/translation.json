@@ -1,0 +1,202 @@
+{
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
+  "crate": "mlkem_generate",
+  "functions": [
+    {
+      "def_id": 27,
+      "lean_name": "mlkem_generate.KeyPairCompressedBytes.from_seed",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::from_seed",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 58, "end_line": 62 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 28,
+      "lean_name": "mlkem_generate.KeyPairCompressedBytes.pk1",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk1",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 65, "end_line": 70 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 29,
+      "lean_name": "mlkem_generate.KeyPairCompressedBytes.pk2",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk2",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 73, "end_line": 81 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 30,
+      "lean_name": "mlkem_generate.KeyPairCompressedBytes.sk",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::sk",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 84, "end_line": 86 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 20,
+      "lean_name": "mlkem_generate.generate",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::generate",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 99, "end_line": 108 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    }
+  ],
+  "types": [
+    {
+      "def_id": 8,
+      "lean_name": "mlkem_generate.KeyPairCompressedBytes",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::KeyPairCompressedBytes",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 43, "end_line": 45 }
+    },
+    {
+      "def_id": 9,
+      "lean_name": "mlkem_generate.Keys",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::Keys",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 89, "end_line": 93 }
+    }
+  ],
+  "globals": [
+    {
+      "def_id": 6,
+      "lean_name": "mlkem_generate.KEY_GENERATION_SEED_SIZE",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::KEY_GENERATION_SEED_SIZE",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 20, "end_line": 20 },
+      "can_fail": false
+    },
+    {
+      "def_id": 7,
+      "lean_name": "mlkem_generate.RANKED_BYTES_PER_RING_ELEMENT",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::RANKED_BYTES_PER_RING_ELEMENT",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 22, "end_line": 22 },
+      "can_fail": false
+    },
+    {
+      "def_id": 8,
+      "lean_name": "mlkem_generate.SECRET_KEY_SIZE",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::SECRET_KEY_SIZE",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 24, "end_line": 24 },
+      "can_fail": false
+    },
+    {
+      "def_id": 9,
+      "lean_name": "mlkem_generate.HEADER_SIZE",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::HEADER_SIZE",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 27, "end_line": 27 },
+      "can_fail": false
+    },
+    {
+      "def_id": 10,
+      "lean_name": "mlkem_generate.ENCAPSULATION_KEY_SIZE",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::ENCAPSULATION_KEY_SIZE",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 29, "end_line": 29 },
+      "can_fail": false
+    },
+    {
+      "def_id": 11,
+      "lean_name": "mlkem_generate.KeyPairCompressedBytes.pk1.START",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk1::START",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 68, "end_line": 68 },
+      "can_fail": true
+    },
+    {
+      "def_id": 12,
+      "lean_name": "mlkem_generate.KeyPairCompressedBytes.pk2.START",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::{mlkem_generate::KeyPairCompressedBytes}::pk2::START",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 76, "end_line": 76 },
+      "can_fail": false
+    }
+  ],
+  "trait_decls": [
+    {
+      "def_id": 9,
+      "lean_name": "mlkem_generate.rand_core.RngCore",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "rand_core::RngCore",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs",
+        "begin_line": 130,
+        "end_line": 130
+      }
+    },
+    {
+      "def_id": 6,
+      "lean_name": "mlkem_generate.rand.rng.Rng",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "rand::rng::Rng",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.9.2/src/rng.rs",
+        "begin_line": 58,
+        "end_line": 58
+      }
+    },
+    {
+      "def_id": 7,
+      "lean_name": "mlkem_generate.rand_core.CryptoRng",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "rand_core::CryptoRng",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs",
+        "begin_line": 204,
+        "end_line": 204
+      }
+    },
+    {
+      "def_id": 4,
+      "lean_name": "mlkem_generate.FromSeed",
+      "lean_file": "MlkemGenerate.lean",
+      "rust_name": "mlkem_generate::FromSeed",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 51, "end_line": 54 }
+    }
+  ],
+  "trait_impls": []
+}
