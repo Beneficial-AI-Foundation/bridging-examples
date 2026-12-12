@@ -1,0 +1,29 @@
+import BridgingExamples.MaskPair.Aeneas
+import BridgingExamples.MaskPair.Oracle.Crypto
+import Common.Byte
+
+/-! Definitions and lemmas used by the statements and proofs of `Bridge.lean`. -/
+
+namespace mask_pair.Oracle.Bridge
+
+open Aeneas Aeneas.Std BridgingExamples
+
+/-- Fill each buffer with the extracted `fill_bytes`, passing the state that each call returns to
+the next call. -/
+def fillBytes {R : Type} (inst : rand_core.RngCore R) :
+    R → List (Slice U8) → Result (List (Slice U8))
+  | _, [] => pure []
+  | rng, buffer :: buffers => do
+    let (rng1, bytes) ← inst.fill_bytes rng buffer
+    let filled ← fillBytes inst rng1 buffers
+    pure (bytes :: filled)
+
+/-- Fill each buffer with `Crypto.fill_bytes`. -/
+def Crypto.fillBytes : List (Slice U8) → ProbComp (List (Slice U8))
+  | [] => pure []
+  | buffer :: buffers => do
+    let bytes ← Crypto.fill_bytes buffer.length
+    let filled ← Crypto.fillBytes buffers
+    pure (sliceOfVector buffer bytes :: filled)
+
+end mask_pair.Oracle.Bridge

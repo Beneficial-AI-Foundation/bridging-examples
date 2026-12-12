@@ -54,6 +54,9 @@ def sliceOfVector (buffer : Slice U8) (bytes : List.Vector U8 buffer.length) : S
 @[simp] theorem sliceOfVector_val (buffer : Slice U8) (bytes : List.Vector U8 buffer.length) :
     (sliceOfVector buffer bytes).val = bytes.val := Slice.from_val _ _
 
+/-- The empty slice is the default slice, so that a list of slices can be read with `[i]!`. -/
+instance {α : Type _} : Inhabited (Slice α) := ⟨Slice.new α⟩
+
 @[simp] theorem uniformSample_byte :
     uniformSample U8 = modelToByte <$> uniformSample (Fin 256) := rfl
 

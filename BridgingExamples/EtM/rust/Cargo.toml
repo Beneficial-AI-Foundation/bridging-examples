@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
+[dependencies]
+rand = { version = "=0.9.2", default-features = false }
+
 [package.metadata.explorer]
 name = "Encrypt then Mac"
 item-aliases = { encrypt_randomized = "encrypt" }

@@ -1,24 +1,11 @@
-//! Encrypt then Mac with sampled nonces.
+//! Encrypt then Mac with sampled keys and nonces.
 
-// `?` extracts to axioms (`Try::branch`, `FromResidual::from_residual`); `match` does not.
-#![allow(clippy::question_mark)]
+use rand::RngCore;
 
 pub type Key = [u8; 32];
 pub type Block = [u8; 16];
 pub type Nonce = [u8; 12];
 pub type Tag = [u8; 16];
-
-/// A stateful source of key bytes. Uniformity and independence are separate assumptions.
-pub trait KeyRng {
-    /// Draw a key, or `None` if the source fails.
-    fn next_key(&mut self) -> Option<Key>;
-}
-
-/// A stateful nonce source. Sampling does not guarantee distinct outputs.
-pub trait NonceRng {
-    /// Draw a nonce, or `None` if the source fails.
-    fn next_nonce(&mut self) -> Option<Nonce>;
-}
 
 /// An encryption key and a MAC key.
 pub struct Keys {
@@ -26,17 +13,13 @@ pub struct Keys {
     pub mac_key: Key,
 }
 
-/// Draw the encryption key, then the MAC key. Returns `None` if a draw fails.
-pub fn keygen<R: KeyRng>(rng: &mut R) -> Option<Keys> {
-    let enc_key = match rng.next_key() {
-        Some(key) => key,
-        None => return None,
-    };
-    let mac_key = match rng.next_key() {
-        Some(key) => key,
-        None => return None,
-    };
-    Some(Keys { enc_key, mac_key })
+/// Draw the encryption key, then the MAC key.
+pub fn keygen<R: RngCore>(rng: &mut R) -> Keys {
+    let mut enc_key = [0u8; 32];
+    rng.fill_bytes(&mut enc_key);
+    let mut mac_key = [0u8; 32];
+    rng.fill_bytes(&mut mac_key);
+    Keys { enc_key, mac_key }
 }
 
 /// A cipher on one block, under a key and a nonce.
@@ -63,20 +46,18 @@ pub struct Ciphertext {
 }
 
 /// Draw a nonce, encrypt the message, and authenticate the nonce and ciphertext.
-pub fn encrypt<R: NonceRng, E: Cipher, M: Mac>(
+pub fn encrypt<R: RngCore, E: Cipher, M: Mac>(
     rng: &mut R,
     cipher: &E,
     mac: &M,
     keys: &Keys,
     message: &Block,
-) -> Option<Ciphertext> {
-    let nonce = match rng.next_nonce() {
-        Some(nonce) => nonce,
-        None => return None,
-    };
+) -> Ciphertext {
+    let mut nonce = [0u8; 12];
+    rng.fill_bytes(&mut nonce);
     let body = cipher.encrypt(&keys.enc_key, &nonce, message);
     let tag = mac.authenticate(&keys.mac_key, &nonce, &body);
-    Some(Ciphertext { nonce, body, tag })
+    Ciphertext { nonce, body, tag }
 }
 
 /// Verify the tag, then decrypt. Returns `None` if either fails.

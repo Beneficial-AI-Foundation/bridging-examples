@@ -20,31 +20,35 @@ set_option maxRecDepth 2048
 
 namespace lazy_oracle
 
-/-- Trait declaration: [lazy_oracle::ByteRng]
-    Source: 'src/lib.rs', lines 4:0-7:1
+/-- Trait declaration: [rand_core::RngCore]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs', lines 130:0-130:17
+    Name pattern: [rand_core::RngCore]
     Visibility: public -/
-structure ByteRng (Self : Type _) where
-  next_u8 : Self → Result (Std.U8 × Self)
+@[rust_trait "rand_core::RngCore"]
+structure rand_core.RngCore (Self : Type _) where
+  next_u32 : Self → Result (Std.U32 × Self)
+  next_u64 : Self → Result (Std.U64 × Self)
+  fill_bytes : Self → Slice Std.U8 → Result (Self × (Slice Std.U8))
 
 /-- [lazy_oracle::LazyOracle]
-    Source: 'src/lib.rs', lines 10:0-13:1
+    Source: 'src/lib.rs', lines 6:0-9:1
     Visibility: public -/
 structure LazyOracle where
   false_value : Option Std.U8
   true_value : Option Std.U8
 
 /-- [lazy_oracle::{lazy_oracle::LazyOracle}::new]:
-    Source: 'src/lib.rs', lines 17:4-22:5
+    Source: 'src/lib.rs', lines 13:4-18:5
     Visibility: public -/
 def LazyOracle.new : Result LazyOracle := do
   ok { false_value := none, true_value := none }
 
 /-- [lazy_oracle::{lazy_oracle::LazyOracle}::query]:
-    Source: 'src/lib.rs', lines 25:4-43:5
+    Source: 'src/lib.rs', lines 21:4-40:5
     Visibility: public -/
 def LazyOracle.query
-  {R : Type _} (ByteRngInst : ByteRng R) (self : LazyOracle) (key : Bool)
-  (rng : R) :
+  {R : Type _} (rand_coreRngCoreInst : rand_core.RngCore R) (self : LazyOracle)
+  (key : Bool) (rng : R) :
   Result (Std.U8 × LazyOracle × R)
   := do
   let cached ← if key
@@ -52,39 +56,23 @@ def LazyOracle.query
                  else ok self.false_value
   match cached with
   | none =>
-    let (value, rng1) ← ByteRngInst.next_u8 rng
-    if key
-    then ok (value, { self with true_value := (some value) }, rng1)
-    else ok (value, { self with false_value := (some value) }, rng1)
+    let value := Array.repeat 1#usize 0#u8
+    let (s, to_slice_mut_back) ← lift (Array.to_slice_mut value)
+    let (rng1, s1) ← rand_coreRngCoreInst.fill_bytes rng s
+    let (o, o1, value1) ←
+      if key
+      then
+        do
+        let value2 := to_slice_mut_back s1
+        let i ← Array.index_usize value2 0#usize
+        ok (self.false_value, some i, value2)
+      else
+        do
+        let value2 := to_slice_mut_back s1
+        let i ← Array.index_usize value2 0#usize
+        ok (some i, self.true_value, value2)
+    let value2 ← Array.index_usize value1 0#usize
+    ok (value2, { false_value := o, true_value := o1 }, rng1)
   | some value => ok (value, self, rng)
-
-/-- [lazy_oracle::TwoByteRng]
-    Source: 'src/lib.rs', lines 47:0-50:1
-    Visibility: public -/
-structure TwoByteRng where
-  next : Option Std.U8
-  tail : Option Std.U8
-
-/-- [lazy_oracle::{lazy_oracle::TwoByteRng}::new]:
-    Source: 'src/lib.rs', lines 54:4-59:5
-    Visibility: public -/
-def TwoByteRng.new (first : Std.U8) (second : Std.U8) : Result TwoByteRng := do
-  ok { next := (some first), tail := (some second) }
-
-/-- [lazy_oracle::{impl lazy_oracle::ByteRng for lazy_oracle::TwoByteRng}::next_u8]:
-    Source: 'src/lib.rs', lines 63:4-72:5
-    Visibility: public -/
-def TwoByteRng.Insts.Lazy_oracleByteRng.next_u8
-  (self : TwoByteRng) : Result (Std.U8 × TwoByteRng) := do
-  match self.next with
-  | none => fail panic
-  | some value => ok (value, { next := self.tail, tail := none })
-
-/-- Trait implementation: [lazy_oracle::{impl lazy_oracle::ByteRng for lazy_oracle::TwoByteRng}]
-    Source: 'src/lib.rs', lines 62:0-73:1 -/
-@[reducible]
-def TwoByteRng.Insts.Lazy_oracleByteRng : ByteRng TwoByteRng := {
-  next_u8 := TwoByteRng.Insts.Lazy_oracleByteRng.next_u8
-}
 
 end lazy_oracle

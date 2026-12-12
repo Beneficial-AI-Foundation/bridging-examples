@@ -8,7 +8,8 @@ For each extracted atom, the explorer shows its spec, Crypto counterpart, bridge
 assumptions. It finds them by name (`crate.Spec.f_spec`, `crate.Crypto.f`,
 `crate.Bridge.f_bridge`, …). Where a name does not follow this pattern, one of the attributes
 `@[spec_for a…]`, `@[crypto_for a…]`, `@[bridge_for a…]` and `@[assumption_for a…]` links the
-declaration to the atoms `a…`.
+declaration to the atoms `a…`. The Spec version of an atom `f`, the definition `crate.Spec.f`, is
+shown with the specs of `f`.
 
 An example with several bridges has one folder per bridge, `BridgingExamples/<Example>/<Method>/`,
 which holds a `Bridge.lean`, and the names in it have one more namespace:

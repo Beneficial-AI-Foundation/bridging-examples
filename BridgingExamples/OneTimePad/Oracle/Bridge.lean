@@ -1,75 +1,73 @@
-import BridgingExamples.OneTimePad.Oracle.Program
+import BridgingExamples.OneTimePad.Oracle.Spec
+import BridgingExamples.OneTimePad.Oracle.Crypto
+import BridgingExamples.OneTimePad.Oracle.Helpers
 import Common.Correspondence
 import Common.Metadata
-import Common.Oracle.Tape
+import Common.Oracle.Buffers
 
-/-!
-# Bridge for the one-time pad, with the generator as an oracle
-
-The generator method `fill_bytes` is the one random atom. `fill_bytes_assumption` relates the
-extracted `fill_bytes` to `Crypto.rand_core.RngCore.fill_bytes`, and `keygen_bridge` relates the
-extracted `keygen` to `Crypto.otp.keygen` under this assumption. `encrypt_bridge` and
-`decrypt_bridge` relate the deterministic `encrypt` and `decrypt` to `Crypto.otp`.
-
-The lemmas behind `keygen_bridge` are in `Program.lean`.
--/
+/-! Randomness as uniform bytes returned by `fill_bytes`. -/
 
 namespace one_time_pad.Oracle.Bridge
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle one_time_pad.Oracle.Crypto
-  OracleSpec OracleComp
 
-/-- The Crypto `fill_bytes` as the answer to a query of `fill_bytes`: the query `s` gets
-`Crypto.rand_core.RngCore.fill_bytes s.length`, with fresh randomness for each query. -/
-def cryptoFill : QueryImpl FillSpec ProbComp := fun s => do
-  let bytes ← Crypto.rand_core.RngCore.fill_bytes s.length
-  pure (sliceOfVector s bytes)
+/-- If `totalBytes(buffers) ≤ n`, then for `rng ← seed`, `fillBytes(rng, buffers)` has the
+distribution of `Crypto.fillBytes(buffers)`. -/
+@[assumption_for rand_core.RngCore.fill_bytes]
+def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+    (n : ℕ) : Prop :=
+  ∀ buffers, totalBytes buffers ≤ n →
+    (do
+      let rng ← seed
+      pure (fillBytes inst rng buffers))
+    =ᵈ
+    (do
+      let filled ← Crypto.fillBytes buffers
+      pure (Result.ok filled))
 
-/-- The assumption on `fill_bytes`: from a state sampled by `seed`, the extracted `fill_bytes`
-answers every oracle program `p` that asks for at most `n` bytes as the Crypto `fill_bytes` does,
-in distribution. This is `IdealRng inst.fill_bytes seed n` (`fill_bytes_assumption_iff`), and
-`IdealRng` states its limits. A generator whose `fill_bytes` is `tapeFill` satisfies it with the
-seed `tapeSeed n` (`idealRng_tape`). -/
-def rand_core.RngCore.fill_bytes_assumption {R : Type} (inst : rand_core.RngCore R)
-    (seed : ProbComp R) (n : ℕ) : Prop :=
-  ∀ {α : Type} (p : OracleComp FillSpec (Result α)), ByteBound p n →
-    (do let rng ← seed
-        pure (Prod.fst <$> runProg inst.fill_bytes p rng)) =ᵈ
-    simulateQ cryptoFill p
-
-/-- `fill_bytes_assumption` is `IdealRng` unfolded. -/
-theorem rand_core.RngCore.fill_bytes_assumption_iff {R : Type} (inst : rand_core.RngCore R)
-    (seed : ProbComp R) (n : ℕ) :
-    rand_core.RngCore.fill_bytes_assumption inst seed n ↔ IdealRng inst.fill_bytes seed n :=
-  Iff.rfl
-
-/-- If `fill_bytes_assumption inst.RngCoreInst seed 16`, then `keygen inst rng`, with `rng`
-sampled by `seed` and the final state dropped, has the distribution of
-`Result.ok <$> Crypto.otp.keygen`. The theorem covers one call of `keygen`. -/
+/-- For `rng ← seed`, the key that `keygen(rng)` returns has the distribution of
+`Crypto.otp.keygen`. -/
 theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R)
-    (h : rand_core.RngCore.fill_bytes_assumption inst.RngCoreInst seed 16) :
-    (do let rng ← seed
-        pure (Prod.fst <$> keygen inst rng)) =ᵈ
-    (do let k ← otp.keygen
-        pure (Result.ok k)) := by
-  simp only [keygen_eq_prog]
-  exact (h keygenProg keygenProg_byteBound).trans keygenProg_bridge
+    (hbridge : fill_bytes_bridge inst.RngCoreInst seed 16) :
+    (do
+      let rng ← seed
+      pure (Prod.fst <$> keygen inst rng))
+    =ᵈ
+    (do
+      let k ← otp.keygen
+      pure (Result.ok k)) := by
+  -- Without the final state, `keygen` is a function of the one buffer that `fillBytes` fills.
+  have hfactor : ∀ rng, Prod.fst <$> keygen inst rng =
+      (fun filled : List (Slice U8) => arrayOf 16#usize filled[0]!) <$>
+        fillBytes inst.RngCoreInst rng [zeros 16#usize] := by
+    intro rng
+    simp only [Spec.keygen_spec, Spec.keygen, fillBytes, resultMap_eq_bind, uncurry_eq,
+      pure_tc_eq, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok, List.getElem!_cons_zero]
+  simp only [hfactor]
+  -- The assumption replaces the filled buffer by uniform bytes.
+  refine (map_call (hbridge [zeros 16#usize] (by simp)) _).trans ?_
+  simp only [Crypto.fillBytes, bind_assoc, pure_bind,
+    Crypto.fill_bytes, List.getElem!_cons_zero]
+  -- The uniform bytes fill the 16-byte buffer, so they are the bytes of a block.
+  refine (uniformVector_bind_congr (by simp : (zeros 16#usize).length = 16) _
+    (fun w : List.Vector U8 16 =>
+      pure (Result.ok ((arrayEquiv (n := 16#usize)).symm w))) fun w => ?_).trans ?_
+  · congr 2
+    have hw : w.val.length = 16 := by simp
+    rw [Array.eq_iff]
+    simp only [arrayOf, Array.from_slice, sliceOfVector_val, hw]
+    rfl
+  · simp only [otp, Crypto.fill_bytes, bind_assoc, pure_bind]
+    exact EvalDistEq.rfl
 
-/-- `encrypt key message` has the distribution of
-`Result.ok <$> Crypto.otp.encrypt key message`. -/
+/-- `encrypt` returns the same ciphertext as `Crypto.otp.encrypt`. -/
 theorem encrypt_bridge (key message : Block) :
     (pure (encrypt key message) : ProbComp _) =ᵈ
     (do let c ← otp.encrypt key message
         pure (Result.ok c)) :=
   bridge_of_spec (Spec.encrypt_spec key message)
 
-/-- The value of a successful result, and `none` for a failure or divergence. -/
-def toOption {α : Type} (r : Result α) : Option α :=
-  match r.match with
-  | .ok a => some a
-  | _ => none
-
-/-- `toOption (decrypt key c)` is `Crypto.otp.decrypt key c`. -/
+/-- `decrypt` returns the same message as `Crypto.otp.decrypt`. -/
 theorem decrypt_bridge (key c : Block) :
     (pure (toOption (decrypt key c)) : ProbComp _) = otp.decrypt key c := by
   simp [otp, decrypt, Spec.encrypt_eq, xorBlock_eq_xor, toOption]

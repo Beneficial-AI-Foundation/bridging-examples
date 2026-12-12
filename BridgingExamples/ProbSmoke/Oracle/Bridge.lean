@@ -1,60 +1,54 @@
-import BridgingExamples.ProbSmoke.Oracle.Program
-import Common.Oracle.Tape
+import BridgingExamples.ProbSmoke.Spec
+import BridgingExamples.ProbSmoke.Oracle.Crypto
+import BridgingExamples.ProbSmoke.Oracle.Helpers
+import Common.Correspondence
+import Common.Metadata
+import Common.Oracle.Buffers
 
-/-!
-# Bridge for `fill_random`, with the generator as an oracle
-
-The generator method `fill_bytes` is the one random atom. `fill_bytes_assumption` relates the
-extracted `fill_bytes` to `Crypto.rand_core.RngCore.fill_bytes`, and `fill_random_bridge` relates
-the extracted `fill_random` to `Crypto.fill_random` under this assumption.
-
-The lemmas behind `fill_random_bridge` are in `Program.lean`.
--/
+/-! Randomness as uniform bytes returned by `fill_bytes`. -/
 
 namespace prob_smoke.Oracle.Bridge
 
-open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle OracleSpec OracleComp
+open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- The Crypto `fill_bytes` as the answer to a query of `fill_bytes`: the query `s` gets
-`Crypto.rand_core.RngCore.fill_bytes s.length`, with fresh randomness for each query. -/
-def cryptoFill : QueryImpl FillSpec ProbComp := fun s => do
-  let bytes ← Crypto.rand_core.RngCore.fill_bytes s.length
-  pure (sliceOfVector s bytes)
+/-- If `totalBytes(buffers) ≤ n`, then for `rng ← seed`, `fillBytes(rng, buffers)` has the
+distribution of `Crypto.fillBytes(buffers)`. -/
+@[assumption_for rand_core.RngCore.fill_bytes]
+def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+    (n : ℕ) : Prop :=
+  ∀ buffers, totalBytes buffers ≤ n →
+    (do
+      let rng ← seed
+      pure (fillBytes inst rng buffers))
+    =ᵈ
+    (do
+      let filled ← Crypto.fillBytes buffers
+      pure (Result.ok filled))
 
-/-- The assumption on `fill_bytes`: from a state sampled by `seed`, the extracted `fill_bytes`
-answers every oracle program `p` that asks for at most `n` bytes as the Crypto `fill_bytes` does,
-in distribution. This is `IdealRng inst.fill_bytes seed n` (`fill_bytes_assumption_iff`), and
-`IdealRng` states its limits. A generator whose `fill_bytes` is `tapeFill` satisfies it with the
-seed `tapeSeed n` (`idealRng_tape`). -/
-def rand_core.RngCore.fill_bytes_assumption {R : Type} (inst : rand_core.RngCore R)
-    (seed : ProbComp R) (n : ℕ) : Prop :=
-  ∀ {α : Type} (p : OracleComp FillSpec (Result α)), ByteBound p n →
-    (do let rng ← seed
-        pure (Prod.fst <$> runProg inst.fill_bytes p rng)) =ᵈ
-    simulateQ cryptoFill p
-
-/-- `fill_bytes_assumption` is `IdealRng` unfolded. -/
-theorem rand_core.RngCore.fill_bytes_assumption_iff {R : Type} (inst : rand_core.RngCore R)
-    (seed : ProbComp R) (n : ℕ) :
-    rand_core.RngCore.fill_bytes_assumption inst seed n ↔ IdealRng inst.fill_bytes seed n :=
-  Iff.rfl
-
-/-- If `fill_bytes_assumption inst seed k`, where `k` is the buffer length, then
-`fill_random inst rng buffer`, with `rng` sampled by `seed` and the final state dropped, fills the
-buffer with the bytes of `Crypto.fill_random k`. The theorem covers one call of `fill_random`. -/
+/-- For `rng ← seed`, the bytes that `fill_random(rng, buffer)` returns have the distribution of
+`Crypto.fill_random(|buffer|)`. -/
 theorem fill_random_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
     (buffer : Slice U8)
-    (h : rand_core.RngCore.fill_bytes_assumption inst seed buffer.length) :
-    (do let rng ← seed
-        pure (Prod.snd <$> fill_random inst rng buffer)) =ᵈ
-    (do let bytes ← Crypto.fill_random buffer.length
-        pure (Result.ok (sliceOfVector buffer bytes))) := by
-  have e : ∀ rng, Prod.snd <$> fill_random inst rng buffer =
-      Prod.fst <$> runProg inst.fill_bytes (fillProg buffer) rng := by
+    (hbridge : fill_bytes_bridge inst seed buffer.length) :
+    (do
+      let rng ← seed
+      pure (Prod.snd <$> fill_random inst rng buffer))
+    =ᵈ
+    (do
+      let bytes ← Crypto.fill_random buffer.length
+      pure (Result.ok (sliceOfVector buffer bytes))) := by
+  -- Without the final state, `fill_random` returns the one buffer that `fillBytes` fills.
+  have hfactor : ∀ rng, Prod.snd <$> fill_random inst rng buffer =
+      (fun filled : List (Slice U8) => filled[0]!) <$>
+        fillBytes inst rng [buffer] := by
     intro rng
-    rw [fill_random_eq_prog, Functor.map_map]
-    rfl
-  simp only [e]
-  exact (h (fillProg buffer) (fillProg_byteBound buffer)).trans (fillProg_bridge buffer)
+    simp only [Spec.fill_random_spec, Spec.fill_random, fillBytes, resultMap_eq_bind, uncurry_eq,
+      pure_tc_eq, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok, List.getElem!_cons_zero]
+  simp only [hfactor]
+  -- The assumption replaces the filled buffer by uniform bytes.
+  refine (map_call (hbridge [buffer] (by simp)) _).trans ?_
+  simp only [Crypto.fillBytes, bind_assoc, pure_bind,
+    List.getElem!_cons_zero, Crypto.fill_random, Crypto.fill_bytes]
+  exact EvalDistEq.rfl
 
 end prob_smoke.Oracle.Bridge

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, relative, basename } from 'node:path';
 import { createHash } from 'node:crypto';
-import { examples, root, walk, sharedFileBridges } from '../scripts/examples.mjs';
+import { examples, root, walk, sharedFileBridges, byMethodOrder } from '../scripts/examples.mjs';
 import { opaqueFunctionNames, auditDeclarations, declarationEvidence, isCheckedTheorem, isAssumption } from './trust.mjs';
 
 export const hash = text => createHash('sha256').update(text).digest('hex');
@@ -28,8 +28,9 @@ function counterpartSuffixes(atom, crate) {
 /** Links each atom `f` to its specs, Crypto counterpart, bridge theorems and assumptions, by
  * attribute or by name (`crate.Spec.f_spec`, `crate.Crypto.f`, `crate.Bridge.f_bridge`,
  * `crate.Spec.f_assumption`, `crate.Bridge.f_assumption`), and to the assumptions its theorems
- * take as hypotheses. For the bridge method `example.method`, a name is tried under
- * `crate.<Method>` before `crate`, where the shared files declare it. */
+ * take as hypotheses. The Spec version of `f`, a definition named `crate.Spec.f`, is listed with
+ * its specs. For the bridge method `example.method`, a name is tried under `crate.<Method>`
+ * before `crate`, where the shared files declare it. */
 export function linkAtoms(example, declarations) {
   const allNames = new Set(declarations.map(d => d.name));
   const atoms = example.items;
@@ -65,7 +66,9 @@ export function linkAtoms(example, declarations) {
     if (!atom.leanName) continue;
     const specs = example.declarations.filter(d => d.stage === 'spec' && !isAssumption(d));
     const taggedSpecs = specs.filter(d => d.links.some(l => l.role === 'spec' && l.targets.includes(atom.leanName)));
-    atom.spec = [...taggedSpecs, ...matching(atom, 'spec', specs, '_spec')].map(d => d.name);
+    // The Spec version is a function, not a proposition: a proposition is a theorem or an assumption.
+    const version = matching(atom, 'spec', specs.filter(d => d.kind === 'definition' && !d.returnsProp));
+    atom.spec = [...version, ...taggedSpecs, ...matching(atom, 'spec', specs, '_spec')].map(d => d.name);
     const counterparts = example.declarations.filter(d => d.stage === 'crypto');
     const everyTagged = counterparts.filter(d => d.links.some(l => l.role === 'crypto' && l.targets.includes(atom.leanName)));
     // A counterpart tagged in the method's folder replaces one tagged in a shared file.
@@ -76,7 +79,7 @@ export function linkAtoms(example, declarations) {
     const taggedBridges = bridges.filter(d => d.links.some(l => l.role === 'bridge' && l.targets.includes(atom.leanName)));
     atom.bridge = [...taggedBridges, ...matching(atom, 'bridge', bridges, '_bridge')].map(d => d.name);
     for (const d of example.declarations.filter(d => atom.spec.includes(d.name) || atom.bridge.includes(d.name)))
-      assert(d.kind === 'theorem', `${d.name} is linked to ${atom.leanName} as a ${d.stage} but is not a theorem`);
+      assert(d.kind === 'theorem' || version.includes(d), `${d.name} is linked to ${atom.leanName} as a ${d.stage} but is not a theorem`);
     const taggedAssumptions = assumptions.filter(d => d.links.some(l => l.role === 'assumption' && l.targets.includes(atom.leanName)));
     atom.assumptions = [...new Set([...taggedAssumptions,
       ...matching(atom, 'assumption', assumptions, '_assumption', 'Spec'),
@@ -269,7 +272,7 @@ export function discover(base = root, configs = examples(base)) {
         assumed: items.filter(i => assumed(i)).length,
       } };
     };
-    const folders = [...new Set(Object.values(example.files).map(f => f.method).filter(Boolean))].sort();
+    const folders = [...new Set(Object.values(example.files).map(f => f.method).filter(Boolean))].sort(byMethodOrder);
     assert(!folders.length || !example.files[`${config.dir}/Bridge.lean`],
       `${config.dir}/Bridge.lean is beside bridge folders; move it into a folder of its own`);
     example.methods = folders.map(id => {

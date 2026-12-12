@@ -1,10 +1,10 @@
 {
   "crate": "lazy_oracle",
   "sha256": {
-    "BridgingExamples/LazyOracle/rust/Cargo.lock": "4445b870d427f3f6bbfaa4317c4b790e860814fdfb1037b1b53ae74970deb454",
-    "BridgingExamples/LazyOracle/rust/Cargo.toml": "6ad82b2f3134a5d3db6a060e57777ee6a85a90ccd4fbff67c7c773997d7f85e6",
-    "BridgingExamples/LazyOracle/rust/src/lib.rs": "606b94666cac611d525eb649dd71d1a5017ebe060aae3eb32792db6fa9486647",
-    "BridgingExamples/LazyOracle/Aeneas.lean": "98ed43dacea1f3fb49af00bb1ccda21effac8961fb0543ab4ffccada992c3d97",
-    "BridgingExamples/LazyOracle/translation.json": "26da75398f72c63f0eaefc1e9e27dd8b0a46d2da47dd012bac974dc01c898e8f"
+    "BridgingExamples/LazyOracle/rust/Cargo.lock": "37fceeb3feb90dfd31819a77607d3a1ec72adcd9b3dd53d2d4e9467d290b55a2",
+    "BridgingExamples/LazyOracle/rust/Cargo.toml": "3e821b7f71d958a8d34783e972226c0a778af42544be8e22d93ea2546d9e072e",
+    "BridgingExamples/LazyOracle/rust/src/lib.rs": "a8ca8dd410659701d4fb3b38315f2827a29235ccda5515a898f08d2d0a42f5fa",
+    "BridgingExamples/LazyOracle/Aeneas.lean": "e4aa41639cda895a711b305b67ffbd53c4a3b074d721f29270857b399e8ed3d0",
+    "BridgingExamples/LazyOracle/translation.json": "7e6bd2a3dbf9647ad191283a04f7faa1290be1c715ac057fae9b36fea5efbe91"
   }
 }
