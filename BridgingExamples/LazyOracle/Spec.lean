@@ -14,7 +14,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- The program of `new`:
+/-- The spec program of `new`:
 
     new() =
       oracle[false] ← none
@@ -27,7 +27,7 @@ def LazyOracle.new : Result LazyOracle := pure { false_value := none, true_value
 @[spec_for lazy_oracle.LazyOracle.new]
 theorem new_spec : lazy_oracle.LazyOracle.new = Spec.LazyOracle.new := rfl
 
-/-- The program of `query`:
+/-- The spec program of `query`:
 
     query(oracle, key, rng) =
       if oracle[key] = some value then

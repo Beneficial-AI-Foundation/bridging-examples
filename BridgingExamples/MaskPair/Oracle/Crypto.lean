@@ -14,7 +14,7 @@ open Aeneas.Std
 def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
   $ᵗ (List.Vector U8 length)
 
-/-- The program of `mask`:
+/-- The crypto program of `mask`:
 
     mask(v) =
       pad ← fill_bytes(1)
@@ -24,7 +24,7 @@ def mask (v : U8) : ProbComp (U8 × U8) := do
   let pad ← fill_bytes 1
   pure (pad[0], v ^^^ pad[0])
 
-/-- The program of `mask_pair`:
+/-- The crypto program of `mask_pair`:
 
     mask_pair(v1, v2) =
       (pad1, masked1) ← mask(v1)

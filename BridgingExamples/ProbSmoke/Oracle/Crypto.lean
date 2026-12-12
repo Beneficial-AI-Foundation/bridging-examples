@@ -11,7 +11,7 @@ open Aeneas.Std
 def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
   $ᵗ (List.Vector U8 length)
 
-/-- The program of `fill_random`:
+/-- The crypto program of `fill_random`:
 
     fill_random(length) =
       return fill_bytes(length)

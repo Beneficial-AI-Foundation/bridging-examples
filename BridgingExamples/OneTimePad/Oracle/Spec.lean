@@ -7,7 +7,7 @@ namespace one_time_pad.Oracle.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- The program of `keygen`:
+/-- The spec program of `keygen`:
 
     keygen(rng) =
       (rng1, key) ← fill_bytes(rng, 16)

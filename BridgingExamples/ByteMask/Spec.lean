@@ -14,7 +14,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- The program of `mask`:
+/-- The spec program of `mask`:
 
     mask(rng, v) =
       (rng1, pad) ← fill_bytes(rng, 1)

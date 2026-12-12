@@ -6,7 +6,7 @@ namespace modular_masking.Spec
 
 open Aeneas Aeneas.Std BridgingExamples
 
-/-- The program of `random_field`:
+/-- The spec program of `random_field`:
 
     random_field(rng, q) =
       return sample_range(rng, q)
@@ -27,7 +27,7 @@ theorem field_mask_spec (q value pad : U32) (hq : 0 < q.val) :
   unfold field_mask
   step*
 
-/-- The program of `random_mask`:
+/-- The spec program of `random_mask`:
 
     random_mask(rng, q, value) =
       (pad, rng1) ← random_field(rng, q)

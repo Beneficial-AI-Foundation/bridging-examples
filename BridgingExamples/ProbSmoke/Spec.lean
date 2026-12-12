@@ -6,7 +6,7 @@ namespace prob_smoke.Spec
 
 open Aeneas Aeneas.Std BridgingExamples
 
-/-- The program of `fill_random`:
+/-- The spec program of `fill_random`:
 
     fill_random(stateRng, buffer) =
       return fill_bytes(stateRng, buffer)

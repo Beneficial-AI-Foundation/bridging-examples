@@ -14,7 +14,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- The program of `commit`:
+/-- The spec program of `commit`:
 
     commit(hash, rng, message) =
       (rng1, salt) ← fill_bytes(rng, 1)
@@ -41,7 +41,7 @@ theorem commit_spec {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCo
   obtain ⟨byte, hbyte⟩ := List.length_eq_one_iff.mp hlen
   simp [Array.from_slice, Array.index_usize, hbyte]
 
-/-- The program of `verify`:
+/-- The spec program of `verify`:
 
     verify(hash, c, (message, salt)) =
       hashed ← hash(message, salt)

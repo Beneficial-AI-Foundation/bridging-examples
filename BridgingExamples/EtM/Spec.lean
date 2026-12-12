@@ -7,7 +7,7 @@ namespace etm.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- The program of `keygen`:
+/-- The spec program of `keygen`:
 
     keygen(rng) =
       (rng1, enc_key) ← fill_bytes(rng, 32)
@@ -26,7 +26,7 @@ theorem keygen_spec {R : Type} (inst : rand_core.RngCore R) (rng : R) :
   simp only [etm.keygen, Spec.keygen, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq,
     zeros, arrayOf, pure_tc_eq]
 
-/-- The program of `encrypt`:
+/-- The spec program of `encrypt`:
 
     encrypt(rng, cipher, mac, (enc_key, mac_key), message) =
       (rng1, nonce) ← fill_bytes(rng, 12)
@@ -53,7 +53,7 @@ theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : C
   simp only [etm.encrypt, Spec.encrypt, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq,
     zeros, arrayOf, pure_tc_eq]
 
-/-- The program of `decrypt`:
+/-- The spec program of `decrypt`:
 
     decrypt(cipher, mac, (enc_key, mac_key), (nonce, body, tag)) =
       valid ← mac.verify(mac_key, nonce, body, tag)

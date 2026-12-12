@@ -16,7 +16,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- The program of `mask`:
+/-- The spec program of `mask`:
 
     mask(rng, v) =
       (rng1, pad) ← fill_bytes(rng, 1)
@@ -39,7 +39,7 @@ theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
   obtain ⟨byte, hbyte⟩ := List.length_eq_one_iff.mp hlen
   simp [Array.from_slice, Array.index_usize, hbyte]
 
-/-- The program of `mask_pair`:
+/-- The spec program of `mask_pair`:
 
     mask_pair(rng, v1, v2) =
       ((pad1, masked1), rng1) ← mask(rng, v1)
