@@ -1,6 +1,6 @@
 import BridgingExamples.ProbSmoke.Spec
 import BridgingExamples.ProbSmoke.Oracle.Crypto
-import BridgingExamples.ProbSmoke.Oracle.FillBytes
+import BridgingExamples.ProbSmoke.Oracle.Helpers
 import Common.Correspondence
 import Common.Metadata
 import Common.Oracle.Buffers

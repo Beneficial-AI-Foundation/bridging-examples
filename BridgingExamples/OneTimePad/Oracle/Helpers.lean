@@ -1,13 +1,13 @@
-import BridgingExamples.ProbSmoke.Aeneas
-import BridgingExamples.ProbSmoke.Oracle.Crypto
+import BridgingExamples.OneTimePad.Aeneas
+import BridgingExamples.OneTimePad.Oracle.Spec
+import BridgingExamples.OneTimePad.Oracle.Crypto
 import Common.Byte
 
-/-! `fillBytes` and `Crypto.fillBytes` fill a list of buffers: the first with the extracted
-`fill_bytes`, the second with `Crypto.fill_bytes`. -/
+/-! Definitions and lemmas used by the statements and proofs of `Bridge.lean`. -/
 
-namespace prob_smoke.Oracle.Bridge
+namespace one_time_pad.Oracle.Bridge
 
-open Aeneas Aeneas.Std BridgingExamples
+open Aeneas Aeneas.Std BridgingExamples one_time_pad.Oracle.Crypto
 
 /-- Fill each buffer with the extracted `fill_bytes`, passing the state that each call returns to
 the next call. -/
@@ -27,4 +27,12 @@ def Crypto.fillBytes : List (Slice U8) → ProbComp (List (Slice U8))
     let filled ← Crypto.fillBytes buffers
     pure (sliceOfVector buffer bytes :: filled)
 
-end prob_smoke.Oracle.Bridge
+theorem xorBlock_eq_xor (a b : Block) : Spec.xorBlock a b = xor a b := rfl
+
+/-- The value of a successful result, and `none` for a failure or divergence. -/
+def toOption {α : Type} (r : Result α) : Option α :=
+  match r.match with
+  | .ok a => some a
+  | _ => none
+
+end one_time_pad.Oracle.Bridge

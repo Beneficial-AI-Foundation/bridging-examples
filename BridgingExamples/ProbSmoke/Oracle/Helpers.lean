@@ -1,11 +1,10 @@
-import BridgingExamples.OneTimePad.Aeneas
-import BridgingExamples.OneTimePad.Oracle.Crypto
+import BridgingExamples.ProbSmoke.Aeneas
+import BridgingExamples.ProbSmoke.Oracle.Crypto
 import Common.Byte
 
-/-! `fillBytes` and `Crypto.fillBytes` fill a list of buffers: the first with the extracted
-`fill_bytes`, the second with `Crypto.fill_bytes`. -/
+/-! Definitions and lemmas used by the statements and proofs of `Bridge.lean`. -/
 
-namespace one_time_pad.Oracle.Bridge
+namespace prob_smoke.Oracle.Bridge
 
 open Aeneas Aeneas.Std BridgingExamples
 
@@ -27,4 +26,4 @@ def Crypto.fillBytes : List (Slice U8) → ProbComp (List (Slice U8))
     let filled ← Crypto.fillBytes buffers
     pure (sliceOfVector buffer bytes :: filled)
 
-end one_time_pad.Oracle.Bridge
+end prob_smoke.Oracle.Bridge

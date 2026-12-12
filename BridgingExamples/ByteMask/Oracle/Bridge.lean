@@ -1,6 +1,6 @@
 import BridgingExamples.ByteMask.Spec
 import BridgingExamples.ByteMask.Oracle.Crypto
-import BridgingExamples.ByteMask.Oracle.FillBytes
+import BridgingExamples.ByteMask.Oracle.Helpers
 import Common.Correspondence
 import Common.Metadata
 import Common.Oracle.Buffers

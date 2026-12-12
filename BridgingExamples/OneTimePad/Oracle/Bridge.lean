@@ -1,6 +1,6 @@
 import BridgingExamples.OneTimePad.Oracle.Spec
 import BridgingExamples.OneTimePad.Oracle.Crypto
-import BridgingExamples.OneTimePad.Oracle.FillBytes
+import BridgingExamples.OneTimePad.Oracle.Helpers
 import Common.Correspondence
 import Common.Metadata
 import Common.Oracle.Buffers
@@ -60,20 +60,12 @@ theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp
   · simp only [otp, Crypto.fill_bytes, bind_assoc, pure_bind]
     exact EvalDistEq.rfl
 
-theorem xorBlock_eq_xor (a b : Block) : Spec.xorBlock a b = xor a b := rfl
-
 /-- `encrypt` returns the same ciphertext as `Crypto.otp.encrypt`. -/
 theorem encrypt_bridge (key message : Block) :
     (pure (encrypt key message) : ProbComp _) =ᵈ
     (do let c ← otp.encrypt key message
         pure (Result.ok c)) :=
   bridge_of_spec (Spec.encrypt_spec key message)
-
-/-- The value of a successful result, and `none` for a failure or divergence. -/
-def toOption {α : Type} (r : Result α) : Option α :=
-  match r.match with
-  | .ok a => some a
-  | _ => none
 
 /-- `decrypt` returns the same message as `Crypto.otp.decrypt`. -/
 theorem decrypt_bridge (key c : Block) :
