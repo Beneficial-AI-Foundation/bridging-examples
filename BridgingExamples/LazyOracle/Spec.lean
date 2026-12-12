@@ -14,15 +14,27 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- The oracle with no answers. -/
+/-- The program of `new`:
+
+    new() =
+      oracle[false] ← none
+      oracle[true] ← none
+      return oracle
+-/
 def LazyOracle.new : Result LazyOracle := pure { false_value := none, true_value := none }
 
 /-- `new` returns the same result as `Spec.LazyOracle.new`. -/
 @[spec_for lazy_oracle.LazyOracle.new]
 theorem new_spec : lazy_oracle.LazyOracle.new = Spec.LazyOracle.new := rfl
 
-/-- Return the answer of the oracle for `key`. On the first query of `key`, the answer is one byte
-filled by one `fill_bytes` call, and the oracle stores it. -/
+/-- The program of `query`:
+
+    query(oracle, key, rng) =
+      if oracle[key] = some value then
+        return (value, oracle, rng)
+      (rng1, value) ← fill_bytes(rng, 1)
+      return (value, oracle[key ↦ value], rng1)
+-/
 def LazyOracle.query {R : Type} (inst : rand_core.RngCore R) (oracle : LazyOracle) (key : Bool)
     (rng : R) : Result (U8 × LazyOracle × R) :=
   match (if key then oracle.true_value else oracle.false_value) with

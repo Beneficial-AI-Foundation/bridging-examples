@@ -12,12 +12,21 @@ open Aeneas.Std
 def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
   $ᵗ (List.Vector U8 length)
 
-/-- Mask `v` with a one-byte pad from `fill_bytes`. Return the pad and the masked byte. -/
+/-- The program of `mask`:
+
+    mask(v) =
+      pad ← fill_bytes(1)
+      return (pad, v ⊕ pad)
+-/
 def mask (v : U8) : ProbComp (U8 × U8) := do
   let pad ← fill_bytes 1
   pure (pad[0], v ^^^ pad[0])
 
-/-- Remove the pad from a masked byte. -/
+/-- The program of `unmask`:
+
+    unmask(pad, masked) =
+      return masked ⊕ pad
+-/
 def unmask (pad masked : U8) : ProbComp U8 := pure (masked ^^^ pad)
 
 end byte_mask.Oracle.Crypto

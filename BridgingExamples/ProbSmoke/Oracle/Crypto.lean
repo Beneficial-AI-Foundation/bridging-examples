@@ -11,7 +11,11 @@ open Aeneas.Std
 def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
   $ᵗ (List.Vector U8 length)
 
-/-- `length` bytes drawn with `fill_bytes`. -/
+/-- The program of `fill_random`:
+
+    fill_random(length) =
+      return fill_bytes(length)
+-/
 def fill_random (length : ℕ) : ProbComp (List.Vector U8 length) :=
   fill_bytes length
 

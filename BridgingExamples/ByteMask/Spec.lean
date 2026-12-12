@@ -14,8 +14,12 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- Mask `v` with a one-byte pad filled by one `fill_bytes` call. Return the pad and the masked
-byte. -/
+/-- The program of `mask`:
+
+    mask(rng, v) =
+      (rng1, pad) ← fill_bytes(rng, 1)
+      return ((pad, v ⊕ pad), rng1)
+-/
 def mask {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8) : Result ((U8 × U8) × R) := do
   let (rng1, pad) ← inst.fill_bytes rng (zeros 1#usize)
   pure ((pad.val[0]!, v ^^^ pad.val[0]!), rng1)

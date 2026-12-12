@@ -6,7 +6,11 @@ namespace modular_masking.Spec
 
 open Aeneas Aeneas.Std BridgingExamples
 
-/-- Sample a residue modulo `q` with one `sample_range` call. -/
+/-- The program of `random_field`:
+
+    random_field(rng, q) =
+      return sample_range(rng, q)
+-/
 noncomputable def random_field {R : Type} (inst : rand_core.RngCore R) (rng : R) (q : U32) :
     Result (U32 × R) :=
   sample_range inst rng q
@@ -23,7 +27,13 @@ theorem field_mask_spec (q value pad : U32) (hq : 0 < q.val) :
   unfold field_mask
   step*
 
-/-- Sample a pad modulo `q` with `Spec.random_field` and add it to `value` modulo `q`. -/
+/-- The program of `random_mask`:
+
+    random_mask(rng, q, value) =
+      (pad, rng1) ← random_field(rng, q)
+      masked ← field_mask(q, value, pad)
+      return (masked, rng1)
+-/
 noncomputable def random_mask {R : Type} (inst : rand_core.RngCore R) (rng : R) (q value : U32) :
     Result (U32 × R) := do
   let (pad, rng1) ← Spec.random_field inst rng q

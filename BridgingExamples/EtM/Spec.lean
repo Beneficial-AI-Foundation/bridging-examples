@@ -7,8 +7,13 @@ namespace etm.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- Fill the 32 bytes of the encryption key, then the 32 bytes of the MAC key, each with one
-`fill_bytes` call. -/
+/-- The program of `keygen`:
+
+    keygen(rng) =
+      (rng1, enc_key) ← fill_bytes(rng, 32)
+      (rng2, mac_key) ← fill_bytes(rng1, 32)
+      return ((enc_key, mac_key), rng2)
+-/
 def keygen {R : Type} (inst : rand_core.RngCore R) (rng : R) : Result (Keys × R) := do
   let (rng1, enc_key) ← inst.fill_bytes rng (zeros 32#usize)
   let (rng2, mac_key) ← inst.fill_bytes rng1 (zeros 32#usize)
@@ -21,8 +26,14 @@ theorem keygen_spec {R : Type} (inst : rand_core.RngCore R) (rng : R) :
   simp only [etm.keygen, Spec.keygen, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq,
     zeros, arrayOf, pure_tc_eq]
 
-/-- Fill the 12 bytes of the nonce with one `fill_bytes` call, encrypt `message` under the nonce,
-and authenticate the nonce and the ciphertext. -/
+/-- The program of `encrypt`:
+
+    encrypt(rng, cipher, mac, (enc_key, mac_key), message) =
+      (rng1, nonce) ← fill_bytes(rng, 12)
+      body ← cipher.encrypt(enc_key, nonce, message)
+      tag ← mac.authenticate(mac_key, nonce, body)
+      return ((nonce, body, tag), rng1)
+-/
 def encrypt {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E) (macInst : Mac M)
     (rng : R) (cipher : E) (mac : M) (keys : Keys) (message : Array U8 16#usize) :
     Result (Ciphertext × R) := do
@@ -42,7 +53,13 @@ theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : C
   simp only [etm.encrypt, Spec.encrypt, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq,
     zeros, arrayOf, pure_tc_eq]
 
-/-- Check the tag, then decrypt. Return `none` if the tag is wrong. -/
+/-- The program of `decrypt`:
+
+    decrypt(cipher, mac, (enc_key, mac_key), (nonce, body, tag)) =
+      valid ← mac.verify(mac_key, nonce, body, tag)
+      if valid then return cipher.decrypt(enc_key, nonce, body)
+      else return none
+-/
 def decrypt {E M : Type} (cipherInst : Cipher E) (macInst : Mac M) (cipher : E) (mac : M)
     (keys : Keys) (ciphertext : Ciphertext) : Result (Option (Array U8 16#usize)) := do
   let valid ← macInst.verify mac keys.mac_key ciphertext.nonce ciphertext.body ciphertext.tag

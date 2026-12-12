@@ -14,8 +14,12 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- Mask `v` with a one-byte pad filled by one `fill_bytes` call. Return the pad and the masked
-byte. -/
+/-- The program of `mask`:
+
+    mask(rng, v) =
+      (rng1, pad) ← fill_bytes(rng, 1)
+      return ((pad, v ⊕ pad), rng1)
+-/
 def mask {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8) : Result ((U8 × U8) × R) := do
   let (rng1, pad) ← inst.fill_bytes rng (zeros 1#usize)
   pure ((pad.val[0]!, v ^^^ pad.val[0]!), rng1)
@@ -35,8 +39,13 @@ theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
 
 -- The crate and the function have the same name, `mask_pair`.
 set_option linter.dupNamespace false in
-/-- Mask two bytes by two calls of `Spec.mask`. The second input is `v2` combined by XOR with the
-first masked byte. Return the pad and the masked byte of each call. -/
+/-- The program of `mask_pair`:
+
+    mask_pair(rng, v1, v2) =
+      ((pad1, masked1), rng1) ← mask(rng, v1)
+      ((pad2, masked2), rng2) ← mask(rng1, v2 ⊕ masked1)
+      return (((pad1, masked1), (pad2, masked2)), rng2)
+-/
 def mask_pair {R : Type} (inst : rand_core.RngCore R) (rng : R) (v1 v2 : U8) :
     Result (((U8 × U8) × (U8 × U8)) × R) := do
   let ((pad1, masked1), rng1) ← Spec.mask inst rng v1

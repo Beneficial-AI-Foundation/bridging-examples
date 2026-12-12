@@ -7,7 +7,12 @@ namespace one_time_pad.Oracle.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- Fill the 16 bytes of the key with one `fill_bytes` call. -/
+/-- The program of `keygen`:
+
+    keygen(rng) =
+      (rng1, key) ← fill_bytes(rng, 16)
+      return (key, rng1)
+-/
 def keygen {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
     Result (Array U8 16#usize × R) := do
   let (rng1, key) ← inst.RngCoreInst.fill_bytes rng (zeros 16#usize)

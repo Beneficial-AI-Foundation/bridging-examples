@@ -14,8 +14,13 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
     inst.fill_bytes rng buffer = .ok (rng1, filled) →
       filled.length = buffer.length
 
-/-- Hash `message` with a one-byte salt filled by one `fill_bytes` call. Return the commitment and
-its opening. -/
+/-- The program of `commit`:
+
+    commit(hash, rng, message) =
+      (rng1, salt) ← fill_bytes(rng, 1)
+      c ← hash(message, salt)
+      return ((c, (message, salt)), rng1)
+-/
 def commit {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R) (hash : H) (rng : R)
     (message : U8) : Result ((U8 × Opening) × R) := do
   let (rng1, salt) ← inst.fill_bytes rng (zeros 1#usize)
@@ -36,7 +41,12 @@ theorem commit_spec {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCo
   obtain ⟨byte, hbyte⟩ := List.length_eq_one_iff.mp hlen
   simp [Array.from_slice, Array.index_usize, hbyte]
 
-/-- Hash the opening and compare the result with the commitment `c`. -/
+/-- The program of `verify`:
+
+    verify(hash, c, (message, salt)) =
+      hashed ← hash(message, salt)
+      return (c = hashed)
+-/
 def verify {H : Type} (hashInst : ByteHash H) (hash : H) (c : U8) (opening : Opening) :
     Result Bool := do
   let hashed ← hashInst.hash hash opening.message opening.salt

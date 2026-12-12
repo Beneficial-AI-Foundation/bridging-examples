@@ -6,7 +6,11 @@ namespace prob_smoke.Spec
 
 open Aeneas Aeneas.Std BridgingExamples
 
-/-- Fill `buffer` with one `fill_bytes` call. -/
+/-- The program of `fill_random`:
+
+    fill_random(stateRng, buffer) =
+      return fill_bytes(stateRng, buffer)
+-/
 def fill_random {R : Type} (rngCore : rand_core.RngCore R) (stateRng : R) (buffer : Slice U8) :
     Result (R × Slice U8) :=
   rngCore.fill_bytes stateRng buffer
