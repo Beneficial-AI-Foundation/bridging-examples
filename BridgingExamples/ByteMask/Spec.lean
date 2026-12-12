@@ -38,7 +38,7 @@ theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
   simp [Array.from_slice, Array.index_usize, hbyte]
 
 /-- `unmask` removes the pad from the masked byte. -/
-@[step]
+@[step, spec_for unmask]
 theorem unmask_spec (pad masked : U8) : unmask pad masked ⦃ r => r = masked ^^^ pad ⦄ := by
   simp [unmask]
 

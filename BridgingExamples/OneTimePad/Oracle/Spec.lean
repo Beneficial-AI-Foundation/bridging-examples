@@ -53,6 +53,7 @@ theorem eq_of_getElem! (a b : Array U8 16#usize)
 
 /-- If `i ≤ 16` and the first `i` entries of `c` are the XORs of `key` and `message`, then
 `encrypt_loop key message c i` returns `xorBlock key message`. -/
+@[spec_for encrypt_loop]
 theorem encrypt_loop_spec (key message c : Array U8 16#usize) (i : Usize)
     (hi : i.val ≤ 16)
     (hc : ∀ j < i.val, c.val[j]! = key.val[j]! ^^^ message.val[j]!) :
@@ -91,7 +92,7 @@ theorem encrypt_loop_spec (key message c : Array U8 16#usize) (i : Usize)
   · exact ⟨hi, hc⟩
 
 /-- `encrypt key message` returns `xorBlock key message`. -/
-@[step]
+@[step, spec_for encrypt]
 theorem encrypt_spec (key message : Array U8 16#usize) :
     encrypt key message ⦃ c => c = xorBlock key message ⦄ := by
   unfold encrypt
@@ -103,7 +104,7 @@ theorem encrypt_eq (key message : Array U8 16#usize) :
   exact hc
 
 /-- `decrypt key c` returns `xorBlock key c`. -/
-@[step]
+@[step, spec_for decrypt]
 theorem decrypt_spec (key c : Array U8 16#usize) : decrypt key c ⦃ m => m = xorBlock key c ⦄ := by
   unfold decrypt
   exact encrypt_spec key c
