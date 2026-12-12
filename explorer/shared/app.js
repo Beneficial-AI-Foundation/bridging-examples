@@ -394,6 +394,8 @@ function linkDeclarations() {
     const box = tip.props.content;
     if (!(box instanceof Element)) return;
     tip.peek = true;
+    // Its docstring keeps its line breaks: a program is written one binding per line.
+    box.classList.add('definition-hover');
     definitionChain(d, definitions).forEach((def, i) => box.append(definitionLines(def, i > 0)));
     tip.setContent(box);
   });
