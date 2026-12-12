@@ -4,3 +4,6 @@
 /* Verso marks each tactic with a small toggle that pins its proof state. In a statement, where a
    short proof is part of the formula, the marks only clutter it; hovering still shows the state. */
 :not(.proof-body) > pre.hl.lean .tactic > label::after { content: none; }
+/* A name that opens its declaration on a click. */
+.hl.lean .token.opens { cursor: pointer; }
+.hl.lean .token.opens:hover { text-decoration: underline; }

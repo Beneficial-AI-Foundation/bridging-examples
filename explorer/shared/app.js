@@ -9,8 +9,9 @@ const $ = s => document.querySelector(s);
 const esc = x => String(x).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const titles = { rust:'Rust', aeneas:'Aeneas', spec:'Spec', crypto:'Crypto', bridge:'Bridge' };
 // `data`: the example shown, as its selected bridge method sees it; `item`: the selected atom;
-// `files`: the file shown in each panel.
-let data, item, home = false, state = {}, files = {}, drag = null;
+// `files`: the file shown in each panel. `opened`: the declaration that a panel shows after a
+// click on one of its uses; `returns`: what the panel showed before each such click.
+let data, item, home = false, state = {}, files = {}, drag = null, opened = {}, returns = {};
 const widths = new Map();
 const openProofs = new Set();
 const mobile = matchMedia('(max-width: 760px)');
@@ -20,6 +21,7 @@ const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic
 function load() {
   const params = new URLSearchParams(location.hash.slice(1));
   home = params.get('view') === 'home' || (!params.has('example') && !bundle.defaultExample);
+  opened = {}; returns = {};
   const selected = Explorer.normalize(bundle, params);
   data = Explorer.view(Explorer.example(bundle, selected.example), selected.method);
   item = Explorer.item(data, selected.item);
@@ -41,6 +43,7 @@ function save() {
 function select(id, origin) {
   const selected = Explorer.selection(data,id,origin);
   item = selected.item; files = selected.files; state.item = item?.id ?? '';
+  opened = {}; returns = {};
   if (!item) state.mode = 'files';
   save(); render();
   if (origin && state.mode === 'files') {
@@ -55,13 +58,40 @@ function highlight(line) {
   return parts.map((p,i) => i % 2 ? `<span class="token-${p.startsWith('//') || p.startsWith('--') ? 'comment' : /^\d/.test(p) ? 'number' : p.startsWith('"') ? 'string' : 'keyword'}">${esc(p)}</span>` : esc(p)).join('');
 }
 function ranges(stage) { return Explorer.entries(data,item,stage); }
+// The declarations of `file` that a panel shows in declaration mode: those of the selected atom,
+// and the declaration opened in the panel.
+function shown(stage, file) {
+  const own = ranges(stage).filter(r => r.file === file.path), d = opened[stage];
+  return d?.file === file.path && !own.includes(d) ? [...own, d].sort((a, b) => a.start - b.start) : own;
+}
+// Shows declaration `d` in the panel of its file, which remembers what it showed.
+function openDeclaration(d) {
+  const stage = data.files[d.file].stage, panel = $('#pane-body-'+stage);
+  if (opened[stage] !== d) (returns[stage] ||= []).push({ file: files[stage], expanded: state[stage],
+    top: panel?.scrollTop ?? 0, left: panel?.scrollLeft ?? 0, opened: opened[stage] });
+  opened[stage] = d; files[stage] = d.file; Panels.set(state, stage, true);
+  window.tippy?.hideAll({ duration: 0 });
+  save(); render(true);
+  const body = $('#pane-body-'+stage), line = body?.querySelector(`[data-line="${d.start}"]`);
+  if (line) body.scrollTop = Math.max(0, line.offsetTop - body.offsetTop - 45);
+  if (mobile.matches) body?.closest('.pane').scrollIntoView({ block: 'start' });
+}
+// Returns a panel to what it showed before the last `openDeclaration`.
+function back(stage) {
+  const last = returns[stage]?.pop();
+  if (!last) return;
+  opened[stage] = last.opened; files[stage] = last.file; Panels.set(state, stage, last.expanded);
+  window.tippy?.hideAll({ duration: 0 });
+  save(); render(true);
+  const body = $('#pane-body-'+stage);
+  if (body) { body.scrollTop = last.top; body.scrollLeft = last.left; }
+}
 // The text copied from a panel: the whole file, or the focused declarations.
 function visibleText(stage) {
   const file = data.files[files[stage]];
   if (!file) return '';
   if (state.mode === 'files') return file.text;
-  const entries = ranges(stage).filter(r => r.file === file.path);
-  return entries.map(r => file.text.split('\n').slice(r.start-1,r.end).join('\n')).join('\n\n');
+  return shown(stage, file).map(r => file.text.split('\n').slice(r.start-1,r.end).join('\n')).join('\n\n');
 }
 // Numbered lines of one part of a range: focus highlighting, assumption labels, and line numbers
 // that select their atom.
@@ -72,6 +102,7 @@ function codePart(file, stage, part) {
   if (!rows.length) return '';
   const selected = ranges(stage).filter(r => r.file === file.path);
   const declarations = data.declarations.filter(d => d.file === file.path);
+  const open = opened[stage]?.file === file.path ? opened[stage] : null;
   let blockComment = false;
   return `<pre class="code${file.html ? ' hl lean' : ''}">${rows.map((line,i) => {
     const n = firstLine+i;
@@ -81,13 +112,14 @@ function codePart(file, stage, part) {
     const text = verso ?? (blockComment ? `<span class="token-comment">${esc(line)}</span>` : highlight(line));
     if (line.includes('-/') || line.includes('*/')) blockComment = false;
     const focused = selected.some(r => n >= r.start && n <= (r.end || Infinity));
+    const marks = (focused ? ' focused' : '') + (open && n >= open.start && n <= open.end ? ' active-addition' : '');
     const declaration = (i > 0 || part.column === 0 || firstLine !== part.line) && declarations.find(d => d.start === n);
     const evidence = declaration && Explorer.evidence(declaration);
     const trustTitle = declaration && declaration.status + ': ' + declaration.type;
     const badge = evidence ? `<span class="evidence-label ${evidence.kind}" title="${esc(declaration.status)}">${evidence.label}</span>` : '';
     const atom = Explorer.atomAt(data, stage, file.path, n);
     const number = atom ? `<button class="ln" data-atom="${esc(atom.id)}" title="Select ${esc(atom.name)}">${n}</button>` : `<span class="ln">${n}</span>`;
-    return `${badge}<span class="line${focused ? ' focused':''}" data-line="${n}"${atom ? ` data-atom="${esc(atom.id)}"`:''}${declaration ? ` title="${esc(trustTitle)}"`:''}>${number}<code>${text || ' '}</code></span>`;
+    return `${badge}<span class="line${marks}" data-line="${n}"${atom ? ` data-atom="${esc(atom.id)}"`:''}${declaration ? ` title="${esc(trustTitle)}"`:''}>${number}<code>${text || ' '}</code></span>`;
   }).join('')}</pre>`;
 }
 // A line range, with each theorem's proof in a folded `details` element.
@@ -107,7 +139,7 @@ function body(stage) {
   if (!file) return `<div class="empty-additions"><strong>${Explorer.pending(data,item,stage)}</strong></div>`;
   const declarations = data.declarations.filter(d => d.file === file.path);
   const picker = declarations.length ? `<div class="related-context"><select data-declaration="${stage}" aria-label="${titles[stage]} declaration"><option value="">Declarations (${declarations.length})</option>${declarations.map(d => `<option value="${esc(d.name)}">${related.some(r=>r.name===d.name)?'* ':''}${esc(d.name)} (${esc(d.status)})</option>`).join('')}</select></div>` : '';
-  const selected = state.mode === 'files' ? null : related.filter(r=>r.file===file.path);
+  const selected = state.mode === 'files' ? null : shown(stage, file);
   return status + picker + Explorer.sourceBlocks(data,file,selected).map(r=>code(file,stage,r.start,r.end)).join('');
 }
 // Overview: Rust is extracted to Aeneas, Spec states what the extracted function returns, and
@@ -211,7 +243,9 @@ function render(preserveScroll = false) {
     // Files of the example are named from its folder; shared files keep their path.
     const short=p=>p.startsWith(data.dir+'/')?p.slice(data.dir.length+1):p;
     const railsBefore=previous&&Explorer.stages[index-1]!==previous;
-    return `<section class="pane ${stage}"><div class="pane-header"><div class="pane-title"><h3>${titles[stage]}</h3><div class="pane-actions"><button class="pane-toggle" data-copy="${stage}" title="Copy displayed source" aria-label="Copy ${titles[stage]} source"${!file?' disabled':''}>${icon('copy')}</button><button class="pane-toggle" data-download="${stage}" title="Download complete file" aria-label="Download ${titles[stage]} file"${!file?' disabled':''}>${icon('download')}</button>${toggle}</div></div><label class="file-picker"><span>Files (${options.length})</span><select class="source-picker" data-source="${stage}" aria-label="${titles[stage]} file"${!options.length?' disabled':''}>${options.map(p=>`<option value="${esc(p)}" title="${esc(p)}"${files[stage]===p?' selected':''}>${esc(short(p))}</option>`).join('')}</select></label></div><div class="pane-body" id="pane-body-${stage}">${body(stage)}</div>${railsBefore?handle(previous,stage,' leading'):''}${next?handle(stage,next,''):''}</section>`;
+    const last=returns[stage]?.at(-1),backLabel=last&&`Back to ${short(last.file)}`;
+    const backButton=last?`<button class="pane-toggle" data-back="${stage}" title="${esc(backLabel)}" aria-label="${esc(backLabel)}">${icon('back')}</button>`:'';
+    return `<section class="pane ${stage}"><div class="pane-header"><div class="pane-title"><h3>${titles[stage]}</h3><div class="pane-actions">${backButton}<button class="pane-toggle" data-copy="${stage}" title="Copy displayed source" aria-label="Copy ${titles[stage]} source"${!file?' disabled':''}>${icon('copy')}</button><button class="pane-toggle" data-download="${stage}" title="Download complete file" aria-label="Download ${titles[stage]} file"${!file?' disabled':''}>${icon('download')}</button>${toggle}</div></div><label class="file-picker"><span>Files (${options.length})</span><select class="source-picker" data-source="${stage}" aria-label="${titles[stage]} file"${!options.length?' disabled':''}>${options.map(p=>`<option value="${esc(p)}" title="${esc(p)}"${files[stage]===p?' selected':''}>${esc(short(p))}</option>`).join('')}</select></label></div><div class="pane-body" id="pane-body-${stage}">${body(stage)}</div>${railsBefore?handle(previous,stage,' leading'):''}${next?handle(stage,next,''):''}</section>`;
   }).join('');
   for(const stage of Explorer.stages){$('#show-'+stage).checked=state[stage];$('#show-'+stage).disabled=state[stage]&&active.length===1;}
   document.querySelectorAll('.line[data-atom]').forEach(el=>el.onclick=event=>{
@@ -224,7 +258,11 @@ function render(preserveScroll = false) {
   document.querySelectorAll('[data-proof]').forEach(el=>el.ontoggle=()=>{
     if(el.open)openProofs.add(el.dataset.proof);else openProofs.delete(el.dataset.proof);
   });
-  document.querySelectorAll('[data-source]').forEach(el=>el.onchange=()=>{files[el.dataset.source]=el.value;save();render();});
+  document.querySelectorAll('[data-source]').forEach(el=>el.onchange=()=>{
+    const stage=el.dataset.source;
+    files[stage]=el.value;delete opened[stage];delete returns[stage];save();render();
+  });
+  document.querySelectorAll('[data-back]').forEach(el=>el.onclick=()=>back(el.dataset.back));
   document.querySelectorAll('[data-copy]').forEach(el=>el.onclick=async()=>{
     const text=visibleText(el.dataset.copy);
     try{await navigator.clipboard.writeText(text);}catch{const area=document.createElement('textarea');area.value=text;document.body.append(area);area.select();document.execCommand('copy');area.remove();}
@@ -259,6 +297,7 @@ $('#example-picker').onchange=e=>{
 // atom's declarations in the new method; a panel whose file stays keeps its scroll position.
 $('#method-picker').onchange=e=>{
   const before={...files};
+  opened={};returns={};
   data=Explorer.view(Explorer.example(bundle,state.example),e.target.value);state.method=data.method?.id ?? '';
   item=Explorer.item(data,state.item);state.item=item?.id ?? '';if(!item)state.mode='files';
   for(const stage of Explorer.stages){
@@ -279,8 +318,8 @@ window.addEventListener('blur',()=>endDrag(false));
 new ResizeObserver(resize).observe($('#panes'));
 document.addEventListener('pointerdown',e=>{if(!$('#view-menu').contains(e.target))$('#view-menu').open=false;});
 // Lean rendered by Verso, when the build includes it: hover types and docstrings, binding
-// highlights, and the proof state after each tactic. The page is drawn first with its plain
-// colouring and again when Verso's markup has been unpacked.
+// highlights, the proof state after each tactic, and names that open their declaration. The page
+// is drawn first with its plain colouring and again when Verso's markup has been unpacked.
 let versoReady = false;
 function bindVerso() {
   if (!versoReady) return;
@@ -292,7 +331,7 @@ function bindVerso() {
     const state = el.closest('.pane')?.querySelector(`.tactic[data-tid="${CSS.escape(el.dataset.tid || '')}"] > .tactic-state`);
     if (state) el.append(state.cloneNode(true)); else el.classList.remove('tactic');
   });
-  window.versoInit().then(peekDefinitions);
+  window.versoInit().then(linkDeclarations);
 }
 // The lines of definition `d`, without its docstring when the hover already shows it.
 function definitionLines(d, withDoc) {
@@ -326,20 +365,31 @@ function definitionChain(d, definitions) {
   }
   return chain;
 }
-// A constant defined in one of the example's Lean files (its own, a shared `Common/` file or the
-// extraction) shows its definition under Verso's type and docstring, followed by the definitions
-// it uses from those files, so it can be read without opening them. Theorems keep the plain hover,
-// which already shows their statement.
-function peekDefinitions() {
-  const definitions = new Map([...data.declarations, ...data.extracted]
-    .filter(d => d.kind !== 'theorem' && data.files[d.file]).map(d => [d.name, d]));
+// A constant declared in one of the example's Lean files (its own, a shared `Common/` file or the
+// extraction) opens its declaration on a click, in the panel of that file. If it is a definition,
+// its hover also shows the definition under Verso's type and docstring, followed by the
+// definitions it uses from those files, so it can be read without opening them. Theorems keep the
+// plain hover, which already shows their statement.
+function linkDeclarations() {
+  const declared = new Map([...data.declarations, ...data.extracted]
+    .filter(d => data.files[d.file]).map(d => [d.name, d]));
+  const definitions = new Map([...declared].filter(([, d]) => d.kind !== 'theorem'));
   document.querySelectorAll('.pane .hl.lean .const.token[data-binding^="const-"]').forEach(el => {
-    const d = definitions.get(el.dataset.binding.slice('const-'.length)), tip = el._tippy;
-    if (!d || !tip || tip.peek) return;
-    // Not on the definition itself.
+    const d = declared.get(el.dataset.binding.slice('const-'.length));
+    if (!d) return;
+    // Not on the declaration itself.
     const stage = el.closest('[id^="pane-body-"]')?.id.slice('pane-body-'.length);
     const line = Number(el.closest('.line')?.dataset.line);
     if (files[stage] === d.file && line >= d.start && line <= d.end) return;
+    el.classList.add('opens');
+    el.onclick = event => {
+      if (!Explorer.shouldSelectCode(event, window.getSelection()?.toString())) return;
+      // The click neither selects the atom of the line nor pins the proof state of a tactic.
+      event.preventDefault(); event.stopPropagation();
+      openDeclaration(d);
+    };
+    const tip = el._tippy;
+    if (d.kind === 'theorem' || !tip || tip.peek) return;
     // Tippy holds the hover's content as an element, built when Verso bound the token.
     const box = tip.props.content;
     if (!(box instanceof Element)) return;
