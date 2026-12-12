@@ -28,8 +28,8 @@ theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
     mask_pair.mask inst rng v = Spec.mask inst rng v := by
   simp only [mask_pair.mask, Spec.mask, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq,
     zeros, pure_tc_eq]
-  refine bind_congr_ok _ fun filled hfill => ?_
-  have hlen : filled.2.val.length = 1 := by simpa using h _ _ _ _ hfill
+  refine bind_congr_ok _ fun ⟨rng1, filled⟩ hfill => ?_
+  have hlen : filled.val.length = 1 := by simpa using h _ _ _ _ hfill
   obtain ⟨byte, hbyte⟩ := List.length_eq_one_iff.mp hlen
   simp [Array.from_slice, Array.index_usize, hbyte]
 
@@ -39,9 +39,9 @@ set_option linter.dupNamespace false in
 first masked byte. Return the pad and the masked byte of each call. -/
 def mask_pair {R : Type} (inst : rand_core.RngCore R) (rng : R) (v1 v2 : U8) :
     Result (((U8 × U8) × (U8 × U8)) × R) := do
-  let (first, rng1) ← Spec.mask inst rng v1
-  let (second, rng2) ← Spec.mask inst rng1 (v2 ^^^ first.2)
-  pure ((first, second), rng2)
+  let ((pad1, masked1), rng1) ← Spec.mask inst rng v1
+  let ((pad2, masked2), rng2) ← Spec.mask inst rng1 (v2 ^^^ masked1)
+  pure (((pad1, masked1), (pad2, masked2)), rng2)
 
 /-- `mask_pair` returns the same result as `Spec.mask_pair`. -/
 @[spec_for mask_pair.mask_pair]

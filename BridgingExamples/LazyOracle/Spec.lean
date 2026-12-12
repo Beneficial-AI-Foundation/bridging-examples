@@ -41,23 +41,23 @@ theorem query_spec {R : Type} (inst : rand_core.RngCore R)
     (oracle : LazyOracle) (key : Bool) (rng : R) :
     lazy_oracle.LazyOracle.query inst oracle key rng =
     Spec.LazyOracle.query inst oracle key rng := by
-  have hfill : ∀ filled, inst.fill_bytes rng (zeros 1#usize) = .ok filled →
-      ∃ byte, filled.2.val = [byte] := by
-    intro filled hfilled
-    have hlen : filled.2.val.length = 1 := by simpa using h _ _ _ _ hfilled
+  have hfill : ∀ rng1 filled, inst.fill_bytes rng (zeros 1#usize) = .ok (rng1, filled) →
+      ∃ byte, filled.val = [byte] := by
+    intro rng1 filled hfilled
+    have hlen : filled.val.length = 1 := by simpa using h _ _ _ _ hfilled
     exact List.length_eq_one_iff.mp hlen
   cases key
   · cases hc : oracle.false_value <;>
       simp only [lazy_oracle.LazyOracle.query, Spec.LazyOracle.query, hc, Bool.false_eq_true,
         ↓reduceIte, Aeneas.Std.bind_ok, lift, Array.to_slice_mut, uncurry_eq, pure_tc_eq, zeros]
-    refine bind_congr_ok _ fun filled hfilled => ?_
-    obtain ⟨byte, hbyte⟩ := hfill filled (by simpa [zeros] using hfilled)
+    refine bind_congr_ok _ fun ⟨rng1, filled⟩ hfilled => ?_
+    obtain ⟨byte, hbyte⟩ := hfill rng1 filled (by simpa [zeros] using hfilled)
     simp [Array.from_slice, Array.index_usize, hbyte]
   · cases hc : oracle.true_value <;>
       simp only [lazy_oracle.LazyOracle.query, Spec.LazyOracle.query, hc, ↓reduceIte,
         Aeneas.Std.bind_ok, lift, Array.to_slice_mut, uncurry_eq, pure_tc_eq, zeros]
-    refine bind_congr_ok _ fun filled hfilled => ?_
-    obtain ⟨byte, hbyte⟩ := hfill filled (by simpa [zeros] using hfilled)
+    refine bind_congr_ok _ fun ⟨rng1, filled⟩ hfilled => ?_
+    obtain ⟨byte, hbyte⟩ := hfill rng1 filled (by simpa [zeros] using hfilled)
     simp [Array.from_slice, Array.index_usize, hbyte]
 
 end lazy_oracle.Spec

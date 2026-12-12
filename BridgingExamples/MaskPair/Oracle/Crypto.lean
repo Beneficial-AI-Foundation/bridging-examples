@@ -22,8 +22,8 @@ set_option linter.dupNamespace false in
 /-- Mask two bytes by two calls of `mask`, each with a fresh pad. The second input is `v2`
 combined by XOR with the first masked byte. Return the pad and the masked byte of each call. -/
 def mask_pair (v1 v2 : U8) : ProbComp ((U8 × U8) × (U8 × U8)) := do
-  let first ← mask v1
-  let second ← mask (v2 ^^^ first.2)
-  pure (first, second)
+  let (pad1, masked1) ← mask v1
+  let (pad2, masked2) ← mask (v2 ^^^ masked1)
+  pure ((pad1, masked1), (pad2, masked2))
 
 end mask_pair.Oracle.Crypto
