@@ -5,7 +5,7 @@ import Common.Correspondence
 import Common.Metadata
 import Common.Oracle.Buffers
 
-/-! Randomness as uniform bytes returned by `fill_bytes`. -/
+/-! Randomness as the initial generator state, from which `fill_bytes` returns uniform bytes. -/
 
 namespace one_time_pad.Oracle.Bridge
 
