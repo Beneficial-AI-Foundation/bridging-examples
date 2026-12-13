@@ -32,11 +32,15 @@ theorem fill_random_bridge {R : Type} (inst : rand_core.RngCore R) (initial : Pr
     (hbridge : fill_bytes_bridge inst initial buffer.length) :
     (do
       let rng ← initial
-      pure (Prod.snd <$> fill_random inst rng buffer))
+      pure (do
+        let (_, bytes) ← fill_random inst rng buffer
+        pure bytes))
     =ᵈ
     (do
       let bytes ← Crypto.fill_random buffer.length
       pure (Result.ok (sliceOfVector buffer bytes))) := by
+  -- The pattern keeps the result of `fill_random` without the final state.
+  show (do let rng ← initial; pure (Prod.snd <$> fill_random inst rng buffer)) =ᵈ _
   -- Without the final state, `fill_random` returns the one buffer that `fillBytes` fills.
   have hfactor : ∀ rng, Prod.snd <$> fill_random inst rng buffer =
       (fun filled : List (Slice U8) => filled[0]!) <$>

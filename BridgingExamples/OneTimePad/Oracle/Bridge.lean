@@ -31,11 +31,15 @@ theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (initial : ProbC
     (hbridge : fill_bytes_bridge inst.RngCoreInst initial 16) :
     (do
       let rng ← initial
-      pure (Prod.fst <$> keygen inst rng))
+      pure (do
+        let (key, _) ← keygen inst rng
+        pure key))
     =ᵈ
     (do
       let k ← otp.keygen
       pure (Result.ok k)) := by
+  -- The pattern keeps the result of `keygen` without the final state.
+  show (do let rng ← initial; pure (Prod.fst <$> keygen inst rng)) =ᵈ _
   -- Without the final state, `keygen` is a function of the one buffer that `fillBytes` fills.
   have hfactor : ∀ rng, Prod.fst <$> keygen inst rng =
       (fun filled : List (Slice U8) => arrayOf 16#usize filled[0]!) <$>

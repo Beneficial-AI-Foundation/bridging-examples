@@ -33,11 +33,15 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (initial : ProbComp 
     (v : U8) :
     (do
       let rng ← initial
-      pure (Prod.fst <$> mask inst rng v))
+      pure (do
+        let ((pad, masked), _) ← mask inst rng v
+        pure (pad, masked)))
     =ᵈ
     (do
       let y ← Crypto.mask v
       pure (Result.ok y)) := by
+  -- The pattern keeps the result of `mask` without the final state.
+  show (do let rng ← initial; pure (Prod.fst <$> mask inst rng v)) =ᵈ _
   -- Without the final state, `mask` is a function of the one buffer that `fillBytes` fills.
   have hfactor : ∀ rng, Prod.fst <$> mask inst rng v =
       (fun filled : List (Slice U8) => (filled[0]!.val[0]!, v ^^^ filled[0]!.val[0]!)) <$>

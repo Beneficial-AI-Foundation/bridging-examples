@@ -70,7 +70,9 @@ def rustOtp {R : Type} (inst : rand_core.CryptoRng R) (initial : ProbComp R) :
     SymmEncAlg ProbComp Block (Result Block) (Result Block) where
   keygen := do
     let rng ← initial
-    pure (Prod.fst <$> one_time_pad.keygen inst rng)
+    pure (do
+      let (key, _) ← one_time_pad.keygen inst rng
+      pure key)
   encrypt rk m := pure do
     let k ← rk
     one_time_pad.encrypt k m
@@ -115,12 +117,15 @@ theorem rustOtp_complete {R : Type} (inst : rand_core.CryptoRng R) (initial : Pr
   let g : Result Block → Option Block := fun r =>
     toOption (r >>= fun k => (r >>= fun k => one_time_pad.encrypt k message) >>= fun c =>
       one_time_pad.decrypt k c)
-  have hk := (keygen_bridge inst initial hbridge).map g
+  -- The bridge of `keygen`, with its pattern written as a projection.
+  have hkey : (do let rng ← initial; pure (Prod.fst <$> one_time_pad.keygen inst rng)) =ᵈ
+      (do let k ← otp.keygen; pure (Result.ok k)) := keygen_bridge inst initial hbridge
+  have hk := hkey.map g
   have e : (rustOtp inst initial).completenessExperiment message =
       g <$> (do let rng ← initial; pure (Prod.fst <$> one_time_pad.keygen inst rng)) := by
     simp [SymmEncAlg.completenessExperiment, rustOtp, g, map_eq_bind_pure_comp]
-    simp only [Function.comp_def, Aeneas.Std.bind_tc_eq, Aeneas.Std.bind_assoc,
-      Aeneas.Std.pure_bind, Aeneas.Std.pure_tc_eq]
+    simp only [Function.comp_def, Aeneas.Std.bind_tc_eq, Aeneas.Std.pure_bind,
+      Aeneas.Std.pure_tc_eq]
   have hg : ∀ k, g (Result.ok k) = some message := fun k => by
     simp [g, Spec.encrypt_eq, Spec.decrypt_encrypt, toOption]
   have hc : (g <$> do let k ← otp.keygen; pure (Result.ok k)) =
