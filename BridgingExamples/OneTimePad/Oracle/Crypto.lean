@@ -14,7 +14,12 @@ abbrev Block : Type := Array U8 16#usize
 def xor (a b : Block) : Block :=
   Array.from (List.zipWith (· ^^^ ·) a.val b.val) (by simp)
 
-/-- `length` uniform bytes. -/
+/-- The crypto program of `fill_bytes`:
+
+    fill_bytes(length) =
+      bytes ←$ ({0,1}^8)^length
+      return bytes
+-/
 @[crypto_for rand_core.RngCore.fill_bytes]
 def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
   $ᵗ (List.Vector U8 length)
