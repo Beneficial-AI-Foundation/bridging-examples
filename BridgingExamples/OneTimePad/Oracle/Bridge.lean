@@ -11,26 +11,26 @@ namespace one_time_pad.Oracle.Bridge
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle one_time_pad.Oracle.Crypto
 
-/-- If `totalBytes(buffers) ≤ n`, then for `rng ← seed`, `fillBytes(rng, buffers)` has the
+/-- If `totalBytes(buffers) ≤ n`, then for `rng ← initial`, `fillBytes(rng, buffers)` has the
 distribution of `Crypto.fillBytes(buffers)`. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
-def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (initial : ProbComp R)
     (n : ℕ) : Prop :=
   ∀ buffers, totalBytes buffers ≤ n →
     (do
-      let rng ← seed
+      let rng ← initial
       pure (fillBytes inst rng buffers))
     =ᵈ
     (do
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- For `rng ← seed`, the key that `keygen(rng)` returns has the distribution of
+/-- For `rng ← initial`, the key that `keygen(rng)` returns has the distribution of
 `Crypto.otp.keygen`. -/
-theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (seed : ProbComp R)
-    (hbridge : fill_bytes_bridge inst.RngCoreInst seed 16) :
+theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (initial : ProbComp R)
+    (hbridge : fill_bytes_bridge inst.RngCoreInst initial 16) :
     (do
-      let rng ← seed
+      let rng ← initial
       pure (Prod.fst <$> keygen inst rng))
     =ᵈ
     (do

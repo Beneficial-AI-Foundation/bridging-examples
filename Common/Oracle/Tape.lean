@@ -85,7 +85,7 @@ theorem tapeFill_length (tape : List U8) (buffer : Slice U8) (tape1 : List U8) (
   · simp at h
 
 /-- A uniform tape of `n` bytes. -/
-def tapeSeed (n : ℕ) : ProbComp (List U8) := (fun v => v.val) <$> ($ᵗ (List.Vector U8 n))
+def tapeInitial (n : ℕ) : ProbComp (List U8) := (fun v => v.val) <$> ($ᵗ (List.Vector U8 n))
 
 /-- A uniform vector of length `n` is a uniform prefix of length `m ≤ n` followed by an
 independent uniform suffix of length `n - m`. -/
@@ -159,16 +159,16 @@ theorem fillBytes_tapeFill (buffers : List (Slice U8)) :
     exact this
 
 /-- A uniform tape of `n` bytes satisfies the assumption of the bridges with the budget `n`: from
-`tapeSeed n`, `tapeFill` fills a list of buffers of at most `n` bytes in total with uniform
+`tapeInitial n`, `tapeFill` fills a list of buffers of at most `n` bytes in total with uniform
 bytes. -/
 theorem fillBytes_tape (n : ℕ) (buffers : List (Slice U8)) (hn : totalBytes buffers ≤ n) :
     (do
-      let tape ← tapeSeed n
+      let tape ← tapeInitial n
       pure (fillBytes tapeFill tape buffers))
     =ᵈ
     (do
       let filled ← Crypto.fillBytes (fun length => $ᵗ (List.Vector U8 length)) buffers
       pure (Result.ok filled)) := by
-  simpa only [tapeSeed, bind_map_left] using fillBytes_tapeFill buffers n hn
+  simpa only [tapeInitial, bind_map_left] using fillBytes_tapeFill buffers n hn
 
 end BridgingExamples.Oracle

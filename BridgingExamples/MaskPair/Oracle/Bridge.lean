@@ -11,28 +11,28 @@ namespace mask_pair.Oracle.Bridge
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- If `totalBytes(buffers) ≤ n`, then for `rng ← seed`, `fillBytes(rng, buffers)` has the
+/-- If `totalBytes(buffers) ≤ n`, then for `rng ← initial`, `fillBytes(rng, buffers)` has the
 distribution of `Crypto.fillBytes(buffers)`. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
-def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (initial : ProbComp R)
     (n : ℕ) : Prop :=
   ∀ buffers, totalBytes buffers ≤ n →
     (do
-      let rng ← seed
+      let rng ← initial
       pure (fillBytes inst rng buffers))
     =ᵈ
     (do
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- For `rng ← seed`, the pad and the masked byte that `mask(rng, v)` returns have the
+/-- For `rng ← initial`, the pad and the masked byte that `mask(rng, v)` returns have the
 distribution of `Crypto.mask(v)`. -/
-theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (initial : ProbComp R)
     (hspec : Spec.fill_bytes_spec inst)
-    (hbridge : fill_bytes_bridge inst seed 1)
+    (hbridge : fill_bytes_bridge inst initial 1)
     (v : U8) :
     (do
-      let rng ← seed
+      let rng ← initial
       pure (Prod.fst <$> mask inst rng v))
     =ᵈ
     (do
@@ -54,14 +54,14 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
   -- The one-byte buffer holds the one byte of `Crypto.fill_bytes`.
   exact uniformVector_one_bind (by simp) fun pad => pure (Result.ok (pad, v ^^^ pad))
 
-/-- For `rng ← seed`, the pads and the masked bytes that `mask_pair(rng, v1, v2)` returns have
+/-- For `rng ← initial`, the pads and the masked bytes that `mask_pair(rng, v1, v2)` returns have
 the distribution of `Crypto.mask_pair(v1, v2)`. -/
-theorem mask_pair_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+theorem mask_pair_bridge {R : Type} (inst : rand_core.RngCore R) (initial : ProbComp R)
     (hspec : Spec.fill_bytes_spec inst)
-    (hbridge : fill_bytes_bridge inst seed 2)
+    (hbridge : fill_bytes_bridge inst initial 2)
     (v1 v2 : U8) :
     (do
-      let rng ← seed
+      let rng ← initial
       pure (Prod.fst <$> mask_pair inst rng v1 v2))
     =ᵈ
     (do

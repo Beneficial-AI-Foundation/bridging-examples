@@ -11,27 +11,27 @@ namespace prob_smoke.Oracle.Bridge
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- If `totalBytes(buffers) ≤ n`, then for `rng ← seed`, `fillBytes(rng, buffers)` has the
+/-- If `totalBytes(buffers) ≤ n`, then for `rng ← initial`, `fillBytes(rng, buffers)` has the
 distribution of `Crypto.fillBytes(buffers)`. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
-def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (initial : ProbComp R)
     (n : ℕ) : Prop :=
   ∀ buffers, totalBytes buffers ≤ n →
     (do
-      let rng ← seed
+      let rng ← initial
       pure (fillBytes inst rng buffers))
     =ᵈ
     (do
       let filled ← Crypto.fillBytes buffers
       pure (Result.ok filled))
 
-/-- For `rng ← seed`, the bytes that `fill_random(rng, buffer)` returns have the distribution of
+/-- For `rng ← initial`, the bytes that `fill_random(rng, buffer)` returns have the distribution of
 `Crypto.fill_random(|buffer|)`. -/
-theorem fill_random_bridge {R : Type} (inst : rand_core.RngCore R) (seed : ProbComp R)
+theorem fill_random_bridge {R : Type} (inst : rand_core.RngCore R) (initial : ProbComp R)
     (buffer : Slice U8)
-    (hbridge : fill_bytes_bridge inst seed buffer.length) :
+    (hbridge : fill_bytes_bridge inst initial buffer.length) :
     (do
-      let rng ← seed
+      let rng ← initial
       pure (Prod.snd <$> fill_random inst rng buffer))
     =ᵈ
     (do
