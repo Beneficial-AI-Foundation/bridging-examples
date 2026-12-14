@@ -7,7 +7,8 @@ namespace lazy_oracle.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- `fill_bytes` returns a buffer of the same length as the buffer it is given. -/
+/-- If `fill_bytes` succeeds, the buffer it returns has the same length as the buffer it is
+given. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
 def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
   ∀ rng buffer rng1 filled,
