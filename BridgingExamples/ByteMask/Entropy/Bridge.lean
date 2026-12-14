@@ -1,4 +1,4 @@
-import BridgingExamples.ByteMask.Entropy.Spec
+import BridgingExamples.ByteMask.Spec
 import BridgingExamples.ByteMask.Entropy.Crypto
 import Common.Correspondence
 import Common.Metadata
