@@ -4,17 +4,24 @@ import Common.Metadata
 
 namespace prob_smoke.Entropy.Crypto
 
-open Aeneas.Std BridgingExamples
+open Aeneas.Std
 
-/-- Ideal model of `fill_bytes`: when `n` bytes can still be drawn, it fills `buffer` with
-uniform bytes and returns the new number `n - buffer.length`. -/
+/-- The crypto program of `fill_bytes`:
+
+    fill_bytes(length) =
+      bytes ←$ ({0,1}^8)^length
+      return bytes
+-/
 @[crypto_for rand_core.RngCore.fill_bytes]
-def fill_bytes (n : ℕ) (buffer : Slice U8) : ProbComp (ℕ × Slice U8) := do
-  let bytes ← $ᵗ (List.Vector U8 buffer.length)
-  pure (n - buffer.length, sliceOfVector buffer bytes)
+def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
+  $ᵗ (List.Vector U8 length)
 
-/-- Ideal model of `fill_random`: one call of `fill_bytes`. -/
-def fill_random (n : ℕ) (buffer : Slice U8) : ProbComp (ℕ × Slice U8) :=
-  fill_bytes n buffer
+/-- The crypto program of `fill_random`:
+
+    fill_random(length) =
+      return fill_bytes(length)
+-/
+def fill_random (length : ℕ) : ProbComp (List.Vector U8 length) :=
+  fill_bytes length
 
 end prob_smoke.Entropy.Crypto

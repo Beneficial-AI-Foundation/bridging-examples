@@ -7,77 +7,59 @@ import Common.Metadata
 
 namespace byte_mask.Entropy.Bridge
 
-open Aeneas Aeneas.Std BridgingExamples
+open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
-/-- Let:
-* `rngCore` be an implementation of the generator trait `rand_core.RngCore`, with state type `R`;
-* `statesRng` be a family of distributions on `R`: `statesRng n` is the distribution of the
-  generator state when `n` bytes can still be drawn.
-
-Bridge assumption: for all `n` and every buffer of length `k ≤ n`, from a state drawn from
-`statesRng n`, `rngCore.fill_bytes`
-* fills the buffer with uniform bytes, as `Crypto.fill_bytes n` does;
-* returns a state drawn from `statesRng n'`, independent of those bytes, where `n'` is the number
-  that `Crypto.fill_bytes n` returns.
-
-So a state drawn from `statesRng n` has at least `n` bytes of entropy. -/
+/-- If `|buffer| ≤ n`, then for `rng ← states(n)`, `fill_bytes(rng, buffer)` has the
+distribution of `Crypto.fill_bytes(|buffer|)` paired with a state `rng1 ← states(n - |buffer|)`. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
-def fill_bytes_assumption {R : Type} (rngCore : rand_core.RngCore R)
-    (statesRng : ℕ → ProbComp R) : Prop :=
+def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (states : ℕ → ProbComp R) :
+    Prop :=
   ∀ (n : ℕ) (buffer : Slice U8), buffer.length ≤ n →
     (do
-      let stateRng ← statesRng n
-      pure (rngCore.fill_bytes stateRng buffer))
+      let rng ← states n
+      pure (inst.fill_bytes rng buffer))
     =ᵈ
     (do
-      let (n', filled) ← Crypto.fill_bytes n buffer
-      let stateRng ← statesRng n'
-      pure (Result.ok (stateRng, filled)))
+      let bytes ← Crypto.fill_bytes buffer.length
+      let rng1 ← states (n - buffer.length)
+      pure (Result.ok (rng1, sliceOfVector buffer bytes)))
 
-/-- Let:
-* `rngCore` be an implementation of the generator trait `rand_core.RngCore`, with state type `R`;
-* `statesRng` be a family of distributions on `R`: `statesRng n` is the distribution of the
-  generator state when `n` bytes can still be drawn.
-
-Bridge theorem: under the bridge assumption `fill_bytes_assumption rngCore statesRng`, for all
-`n ≥ 1`, from a state drawn from `statesRng n`, `byte_mask.mask`
-* returns a uniform pad and the value masked with it, as `Crypto.mask n` does;
-* returns a state drawn from `statesRng n'`, independent of the pad, where `n'` is the number
-  that `Crypto.mask n` returns. -/
-theorem mask_bridge {R : Type} (rngCore : rand_core.RngCore R) (statesRng : ℕ → ProbComp R)
-    (h : fill_bytes_assumption rngCore statesRng) (value : U8) (n : ℕ) (hn : 1 ≤ n) :
+/-- For `rng ← states(n)`, `mask(rng, v)` has the distribution of `Crypto.mask(v)` paired with a
+state `rng1 ← states(n - 1)`. -/
+theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (states : ℕ → ProbComp R)
+    (hspec : Spec.fill_bytes_spec inst)
+    (hbridge : fill_bytes_bridge inst states)
+    (v : U8) (n : ℕ) (hn : 1 ≤ n) :
     (do
-      let stateRng ← statesRng n
-      pure (byte_mask.mask rngCore stateRng value))
+      let rng ← states n
+      pure (byte_mask.mask inst rng v))
     =ᵈ
     (do
-      let (masked, n') ← Crypto.mask n value
-      let stateRng ← statesRng n'
-      pure (Result.ok (masked, stateRng))) := by
-  -- The one-byte buffer that `byte_mask.mask` and `Crypto.mask` pass to `fill_bytes`.
-  set buffer := (Array.repeat 1#usize 0#u8).to_slice with hbuffer
-  have hlen : buffer.length = 1 := by rw [hbuffer, Array.length_to_slice]; rfl
-  -- For every generator, `byte_mask.mask` is its `fill_bytes` call followed by the rest of its
-  -- extracted body.
-  have hmask : ∀ stateRng, byte_mask.mask rngCore stateRng value =
-      rngCore.fill_bytes stateRng buffer >>= fun filled =>
-        (Array.index_usize (Array.from_slice (Array.repeat 1#usize 0#u8) filled.2) 0#usize)
-          >>= fun pad => Result.ok ((pad, value ^^^ pad), filled.1) := by
-    intro stateRng
-    simp only [mask, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq, hbuffer]; rfl
-  simp only [hmask, Crypto.mask, ← hbuffer]
-  -- `byte_mask.mask` needs one byte, the length of the buffer.
-  refine (bind_call (h n buffer (by rw [hlen]; exact hn)) _).trans ?_
-  simp only [Crypto.fill_bytes, bind_assoc, pure_bind, bind_tc_ok]
-  -- The uniform bytes fill the one-byte buffer, so they are a single byte.
-  refine EvalDistEq.bind_right _ fun bytes => ?_
-  obtain ⟨list, hlist⟩ := bytes
-  have hlist1 := hlist
-  rw [hlen] at hlist1
-  match list, hlist1 with
-  | [byte], _ => simp [Array.from_slice, Array.index_usize, sliceOfVector, hlen]
+      let (pad, masked) ← Crypto.mask v
+      let rng1 ← states (n - 1)
+      pure (Result.ok ((pad, masked), rng1))) := by
+  -- `mask` is its `fill_bytes` call on a one-byte buffer, followed by the rest of its spec
+  -- program.
+  have hmask : ∀ rng, byte_mask.mask inst rng v =
+      inst.fill_bytes rng (zeros 1#usize) >>= fun (rng1, pad) =>
+        Result.ok ((pad.val[0]!, v ^^^ pad.val[0]!), rng1) := by
+    intro rng
+    rw [Spec.mask_spec inst hspec]
+    rfl
+  simp only [hmask]
+  -- The assumption replaces the filled buffer by uniform bytes, and the next state by a state
+  -- drawn from `states (n - 1)`.
+  refine (bind_call (hbridge n (zeros 1#usize) (by simpa [zeros] using hn)) _).trans ?_
+  simp only [Crypto.fill_bytes, Crypto.mask, bind_assoc, pure_bind, Aeneas.Std.bind_tc_ok,
+    sliceOfVector_val]
+  have hlen : (zeros 1#usize).length = 1 := by simp [zeros]
+  simp only [hlen]
+  -- The one-byte buffer holds the one byte of `Crypto.fill_bytes`.
+  exact uniformVector_one_bind (by simp [zeros]) fun pad => do
+    let rng1 ← states (n - 1)
+    pure (Result.ok ((pad, v ^^^ pad), rng1))
 
-/-- `byte_mask.unmask` returns what `Crypto.unmask` returns. -/
+/-- `unmask` returns the same byte as `Crypto.unmask`. -/
 theorem unmask_bridge (pad masked : U8) :
     (pure (byte_mask.unmask pad masked) : ProbComp _)
     =ᵈ

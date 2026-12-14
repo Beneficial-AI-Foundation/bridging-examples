@@ -8,18 +8,18 @@ open Aeneas Aeneas.Std BridgingExamples
 
 /-- The spec program of `fill_random`:
 
-    fill_random(stateRng, buffer) =
-      return fill_bytes(stateRng, buffer)
+    fill_random(rng, buffer) =
+      return fill_bytes(rng, buffer)
 -/
-def fill_random {R : Type} (rngCore : rand_core.RngCore R) (stateRng : R) (buffer : Slice U8) :
+def fill_random {R : Type} (inst : rand_core.RngCore R) (rng : R) (buffer : Slice U8) :
     Result (R × Slice U8) :=
-  rngCore.fill_bytes stateRng buffer
+  inst.fill_bytes rng buffer
 
 /-- `fill_random` returns the same result as `Spec.fill_random`. -/
 @[spec_for prob_smoke.fill_random]
-theorem fill_random_spec {R : Type} (rngCore : rand_core.RngCore R) (stateRng : R)
+theorem fill_random_spec {R : Type} (inst : rand_core.RngCore R) (rng : R)
     (buffer : Slice U8) :
-    prob_smoke.fill_random rngCore stateRng buffer = Spec.fill_random rngCore stateRng buffer :=
+    prob_smoke.fill_random inst rng buffer = Spec.fill_random inst rng buffer :=
   rfl
 
 end prob_smoke.Spec
