@@ -21,7 +21,7 @@ def fill_bytes (length : ℕ) : ProbComp (List.Vector U8 length) :=
 
     mask(v) =
       pad ← fill_bytes(1)
-      return (pad, v ⊕ pad)
+      return (pad[0], v ⊕ pad[0])
 -/
 def mask (v : U8) : ProbComp (U8 × U8) := do
   let pad ← fill_bytes 1

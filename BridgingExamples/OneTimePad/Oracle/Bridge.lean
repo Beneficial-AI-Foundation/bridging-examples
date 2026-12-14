@@ -42,7 +42,7 @@ theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (initial : ProbC
   show (do let rng ← initial; pure (Prod.fst <$> keygen inst rng)) =ᵈ _
   -- Without the final state, `keygen` is a function of the one buffer that `fillBytes` fills.
   have hfactor : ∀ rng, Prod.fst <$> keygen inst rng =
-      (fun filled : List (Slice U8) => arrayOf 16#usize filled[0]!) <$>
+      (fun filled : List (Slice U8) => Array.from_slice (Array.repeat 16#usize 0#u8) filled[0]!) <$>
         fillBytes inst.RngCoreInst rng [zeros 16#usize] := by
     intro rng
     simp only [Spec.keygen_spec, Spec.keygen, fillBytes, resultMap_eq_bind, uncurry_eq,
@@ -59,7 +59,7 @@ theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (initial : ProbC
   · congr 2
     have hw : w.val.length = 16 := by simp
     rw [Array.eq_iff]
-    simp only [arrayOf, Array.from_slice, sliceOfVector_val, hw]
+    simp only [Array.from_slice, sliceOfVector_val, hw]
     rfl
   · simp only [otp, Crypto.fill_bytes, bind_assoc, pure_bind]
     exact EvalDistEq.rfl

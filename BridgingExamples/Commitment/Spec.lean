@@ -19,8 +19,8 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
 
     commit(hash, rng, message) =
       (rng1, salt) ← fill_bytes(rng, 1)
-      c ← hash(message, salt)
-      return ((c, (message, salt)), rng1)
+      c ← hash(message, salt[0])
+      return ((c, (message, salt[0])), rng1)
 -/
 def commit {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R) (hash : H) (rng : R)
     (message : U8) : Result ((U8 × Opening) × R) := do

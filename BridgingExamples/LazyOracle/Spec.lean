@@ -33,7 +33,8 @@ theorem new_spec : lazy_oracle.LazyOracle.new = Spec.LazyOracle.new := rfl
     query(oracle, key, rng) =
       if oracle[key] = some value then
         return (value, oracle, rng)
-      (rng1, value) ← fill_bytes(rng, 1)
+      (rng1, filled) ← fill_bytes(rng, 1)
+      value := filled[0]
       return (value, oracle[key ↦ value], rng1)
 -/
 def LazyOracle.query {R : Type} (inst : rand_core.RngCore R) (oracle : LazyOracle) (key : Bool)

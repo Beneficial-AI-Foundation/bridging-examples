@@ -10,20 +10,22 @@ open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 /-- The spec program of `keygen`:
 
     keygen(rng) =
-      (rng1, key) ← fill_bytes(rng, 16)
+      (rng1, filled) ← fill_bytes(rng, 16)
+      key := if |filled| = 16 then filled else [0; 16]
       return (key, rng1)
 -/
 def keygen {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
     Result (Array U8 16#usize × R) := do
-  let (rng1, key) ← inst.RngCoreInst.fill_bytes rng (zeros 16#usize)
-  pure (arrayOf 16#usize key, rng1)
+  let (rng1, filled) ← inst.RngCoreInst.fill_bytes rng (zeros 16#usize)
+  let key := Array.from_slice (Array.repeat 16#usize 0#u8) filled
+  pure (key, rng1)
 
 /-- `keygen` returns the same result as `Spec.keygen`. -/
 @[spec_for one_time_pad.keygen]
 theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
     one_time_pad.keygen inst rng = Spec.keygen inst rng := by
   simp only [one_time_pad.keygen, Spec.keygen, lift, Array.to_slice_mut, Aeneas.Std.bind_ok,
-    uncurry_eq, zeros, arrayOf, pure_tc_eq]
+    uncurry_eq, zeros, pure_tc_eq]
 
 /-- The byte-wise XOR of two blocks. -/
 def xorBlock (a b : Array U8 16#usize) : Array U8 16#usize :=
