@@ -8,11 +8,12 @@ import BridgingExamples.OneTimePad.Oracle.Bridge
 and `decrypt`. Under the assumed bridge of `fill_bytes` (`fill_bytes_bridge` with a budget of
 16 bytes):
 
-* `rustOtp_cipher`: for every message, the extracted code never fails, and its ciphertext has
-  the same distribution as the ciphertext under `Crypto.otp`.
+* `rustOtp_cipher`: for every message and `rng ← initial`, the extracted code fails with
+  probability zero, and its ciphertext has the same distribution as the ciphertext under
+  `Crypto.otp`.
 * `rustOtp_perfectSecrecy`: `rustOtp` is perfectly secret, from `rustOtp_cipher` and
   `otp_ciphertextRowsEqual`.
-* `rustOtp_complete`: decryption returns the message with probability 1.
+* `rustOtp_complete`: for `rng ← initial`, decryption returns the message with probability 1.
 
 The experiment of `perfectSecrecyAt` samples a message, then a generator state independent of the
 message. It runs `keygen` once and `encrypt` once, and observes the message and the ciphertext. It
@@ -81,9 +82,9 @@ def rustOtp {R : Type} (inst : rand_core.CryptoRng R) (initial : ProbComp R) :
     let c ← rc
     one_time_pad.decrypt k c
 
-/-- Under `fill_bytes_bridge inst.RngCoreInst initial 16`, for every `message`, the extracted code
-never fails, and its ciphertext has the same distribution as `c ← otp.encrypt k message` with
-`k ← otp.keygen`. -/
+/-- Under `fill_bytes_bridge inst.RngCoreInst initial 16`, for every `message` and
+`rng ← initial`, the extracted code fails with probability zero, and its ciphertext has the same
+distribution as `c ← otp.encrypt k message` with `k ← otp.keygen`. -/
 theorem rustOtp_cipher {R : Type} (inst : rand_core.CryptoRng R) (initial : ProbComp R)
     (hbridge : fill_bytes_bridge inst.RngCoreInst initial 16) (message : Block) :
     (do let k ← (rustOtp inst initial).keygen
@@ -109,7 +110,8 @@ theorem rustOtp_perfectSecrecy {R : Type} (inst : rand_core.CryptoRng R) (initia
         (rustOtp_cipher inst initial hbridge m₁).symm)
 
 /-- Under `fill_bytes_bridge inst.RngCoreInst initial 16`, `rustOtp inst initial` is complete: for
-every message, `keygen`, `encrypt` and `decrypt` return the message with probability 1. -/
+every message and `rng ← initial`, `keygen`, `encrypt` and `decrypt` return the message with
+probability 1. -/
 theorem rustOtp_complete {R : Type} (inst : rand_core.CryptoRng R) (initial : ProbComp R)
     (hbridge : fill_bytes_bridge inst.RngCoreInst initial 16) :
     (rustOtp inst initial).Complete := by
