@@ -1,10 +1,31 @@
 import BridgingExamples.OneTimePad.Aeneas
 import Common.Result
 import Common.Metadata
+import Common.Oracle.Buffers
 
 namespace one_time_pad.Oracle.Spec
 
-open Aeneas Aeneas.Std BridgingExamples
+open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
+
+/-- The spec program of `keygen`:
+
+    keygen(rng) =
+      (rng1, filled) ← fill_bytes(rng, 16)
+      key := if |filled| = 16 then filled else [0; 16]
+      return (key, rng1)
+-/
+def keygen {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
+    Result (Array U8 16#usize × R) := do
+  let (rng1, filled) ← inst.RngCoreInst.fill_bytes rng (zeros 16#usize)
+  let key := Array.from_slice (Array.repeat 16#usize 0#u8) filled
+  pure (key, rng1)
+
+/-- `keygen` returns the same result as `Spec.keygen`. -/
+@[spec_for one_time_pad.keygen]
+theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
+    one_time_pad.keygen inst rng = Spec.keygen inst rng := by
+  simp only [one_time_pad.keygen, Spec.keygen, lift, Array.to_slice_mut, Aeneas.Std.bind_ok,
+    uncurry_eq, zeros, pure_tc_eq]
 
 /-- The byte-wise XOR of two blocks. -/
 def xorBlock (a b : Array U8 16#usize) : Array U8 16#usize :=
@@ -34,6 +55,7 @@ theorem eq_of_getElem! (a b : Array U8 16#usize)
 
 /-- If `i ≤ 16` and the first `i` entries of `c` are the XORs of `key` and `message`, then
 `encrypt_loop key message c i` returns `xorBlock key message`. -/
+@[spec_for encrypt_loop]
 theorem encrypt_loop_spec (key message c : Array U8 16#usize) (i : Usize)
     (hi : i.val ≤ 16)
     (hc : ∀ j < i.val, c.val[j]! = key.val[j]! ^^^ message.val[j]!) :
@@ -72,7 +94,7 @@ theorem encrypt_loop_spec (key message c : Array U8 16#usize) (i : Usize)
   · exact ⟨hi, hc⟩
 
 /-- `encrypt key message` returns `xorBlock key message`. -/
-@[step]
+@[step, spec_for encrypt]
 theorem encrypt_spec (key message : Array U8 16#usize) :
     encrypt key message ⦃ c => c = xorBlock key message ⦄ := by
   unfold encrypt
@@ -84,7 +106,7 @@ theorem encrypt_eq (key message : Array U8 16#usize) :
   exact hc
 
 /-- `decrypt key c` returns `xorBlock key c`. -/
-@[step]
+@[step, spec_for decrypt]
 theorem decrypt_spec (key c : Array U8 16#usize) : decrypt key c ⦃ m => m = xorBlock key c ⦄ := by
   unfold decrypt
   exact encrypt_spec key c

@@ -20,43 +20,42 @@ set_option maxRecDepth 2048
 
 namespace etm
 
-/-- Trait declaration: [etm::KeyRng]
-    Source: 'src/lib.rs', lines 12:0-15:1
+/-- Trait declaration: [rand_core::RngCore]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs', lines 130:0-130:17
+    Name pattern: [rand_core::RngCore]
     Visibility: public -/
-structure KeyRng (Self : Type _) where
-  next_key : Self → Result ((Option (Array Std.U8 32#usize)) × Self)
-
-/-- Trait declaration: [etm::NonceRng]
-    Source: 'src/lib.rs', lines 18:0-21:1
-    Visibility: public -/
-structure NonceRng (Self : Type _) where
-  next_nonce : Self → Result ((Option (Array Std.U8 12#usize)) × Self)
+@[rust_trait "rand_core::RngCore"]
+structure rand_core.RngCore (Self : Type _) where
+  next_u32 : Self → Result (Std.U32 × Self)
+  next_u64 : Self → Result (Std.U64 × Self)
+  fill_bytes : Self → Slice Std.U8 → Result (Self × (Slice Std.U8))
 
 /-- [etm::Keys]
-    Source: 'src/lib.rs', lines 24:0-27:1
+    Source: 'src/lib.rs', lines 11:0-14:1
     Visibility: public -/
 structure Keys where
   enc_key : Array Std.U8 32#usize
   mac_key : Array Std.U8 32#usize
 
 /-- [etm::keygen]:
-    Source: 'src/lib.rs', lines 30:0-40:1
+    Source: 'src/lib.rs', lines 17:0-23:1
     Visibility: public -/
 def keygen
-  {R : Type _} (KeyRngInst : KeyRng R) (rng : R) :
-  Result ((Option Keys) × R)
+  {R : Type _} (rand_coreRngCoreInst : rand_core.RngCore R) (rng : R) :
+  Result (Keys × R)
   := do
-  let (o, rng1) ← KeyRngInst.next_key rng
-  match o with
-  | none => ok (none, rng1)
-  | some key =>
-    let (o1, rng2) ← KeyRngInst.next_key rng1
-    match o1 with
-    | none => ok (none, rng2)
-    | some key1 => ok (some { enc_key := key, mac_key := key1 }, rng2)
+  let enc_key := Array.repeat 32#usize 0#u8
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut enc_key)
+  let (rng1, s1) ← rand_coreRngCoreInst.fill_bytes rng s
+  let mac_key := Array.repeat 32#usize 0#u8
+  let (s2, to_slice_mut_back1) ← lift (Array.to_slice_mut mac_key)
+  let (rng2, s3) ← rand_coreRngCoreInst.fill_bytes rng1 s2
+  let enc_key1 := to_slice_mut_back s1
+  let mac_key1 := to_slice_mut_back1 s3
+  ok ({ enc_key := enc_key1, mac_key := mac_key1 }, rng2)
 
 /-- Trait declaration: [etm::Cipher]
-    Source: 'src/lib.rs', lines 43:0-48:1
+    Source: 'src/lib.rs', lines 26:0-31:1
     Visibility: public -/
 structure Cipher (Self : Type _) where
   encrypt : Self → Array Std.U8 32#usize → Array Std.U8 12#usize → Array
@@ -65,7 +64,7 @@ structure Cipher (Self : Type _) where
     Std.U8 16#usize → Result (Option (Array Std.U8 16#usize))
 
 /-- Trait declaration: [etm::Mac]
-    Source: 'src/lib.rs', lines 51:0-56:1
+    Source: 'src/lib.rs', lines 34:0-39:1
     Visibility: public -/
 structure Mac (Self : Type _) where
   authenticate : Self → Array Std.U8 32#usize → Array Std.U8 12#usize →
@@ -74,7 +73,7 @@ structure Mac (Self : Type _) where
     Std.U8 16#usize → Array Std.U8 16#usize → Result Bool
 
 /-- [etm::Ciphertext]
-    Source: 'src/lib.rs', lines 59:0-63:1
+    Source: 'src/lib.rs', lines 42:0-46:1
     Visibility: public -/
 structure Ciphertext where
   nonce : Array Std.U8 12#usize
@@ -82,24 +81,24 @@ structure Ciphertext where
   tag : Array Std.U8 16#usize
 
 /-- [etm::encrypt]:
-    Source: 'src/lib.rs', lines 66:0-80:1
+    Source: 'src/lib.rs', lines 49:0-61:1
     Visibility: public -/
 def encrypt
-  {R : Type _} {E : Type _} {M : Type _} (NonceRngInst : NonceRng R)
-  (CipherInst : Cipher E) (MacInst : Mac M) (rng : R) (cipher : E) (mac : M)
-  (keys : Keys) (message : Array Std.U8 16#usize) :
-  Result ((Option Ciphertext) × R)
+  {R : Type _} {E : Type _} {M : Type _} (rand_coreRngCoreInst :
+  rand_core.RngCore R) (CipherInst : Cipher E) (MacInst : Mac M) (rng : R)
+  (cipher : E) (mac : M) (keys : Keys) (message : Array Std.U8 16#usize) :
+  Result (Ciphertext × R)
   := do
-  let (o, rng1) ← NonceRngInst.next_nonce rng
-  match o with
-  | none => ok (none, rng1)
-  | some nonce =>
-    let body ← CipherInst.encrypt cipher keys.enc_key nonce message
-    let tag ← MacInst.authenticate mac keys.mac_key nonce body
-    ok (some { nonce, body, tag }, rng1)
+  let nonce := Array.repeat 12#usize 0#u8
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut nonce)
+  let (rng1, s1) ← rand_coreRngCoreInst.fill_bytes rng s
+  let nonce1 := to_slice_mut_back s1
+  let body ← CipherInst.encrypt cipher keys.enc_key nonce1 message
+  let tag ← MacInst.authenticate mac keys.mac_key nonce1 body
+  ok ({ nonce := nonce1, body, tag }, rng1)
 
 /-- [etm::decrypt]:
-    Source: 'src/lib.rs', lines 83:0-98:1
+    Source: 'src/lib.rs', lines 64:0-79:1
     Visibility: public -/
 def decrypt
   {E : Type _} {M : Type _} (CipherInst : Cipher E) (MacInst : Mac M)

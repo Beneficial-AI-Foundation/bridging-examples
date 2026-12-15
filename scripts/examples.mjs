@@ -15,6 +15,12 @@ export const walk = dir => existsSync(dir) ? readdirSync(dir, { withFileTypes: t
 const order = ['Smoke', 'ProbSmoke', 'ByteMask', 'MaskPair', 'Commitment', 'ModularMasking', 'EtM', 'OneTimePad', 'LazyOracle'];
 const rank = id => order.includes(id) ? order.indexOf(id) : order.length;
 
+// Bridge methods in the order of the method picker. An example opens with the first method it
+// has. A method that is not listed comes last, by folder name.
+const methodOrder = ['Oracle'];
+const methodRank = id => methodOrder.includes(id) ? methodOrder.indexOf(id) : methodOrder.length;
+export const byMethodOrder = (a, b) => methodRank(a) - methodRank(b) || a.localeCompare(b);
+
 /** An example is a folder `BridgingExamples/<Name>/` with a Rust crate in `rust/`. Its generated Lean is
  * `Aeneas.lean`; `Spec.lean`, `Crypto.lean`, `Bridge.lean` and other Lean files are handwritten.
  * When it has several bridges, each is in a folder beside `rust/`, with its own `Bridge.lean`; a

@@ -20,39 +20,47 @@ set_option maxRecDepth 2048
 
 namespace commitment
 
-/-- Trait declaration: [commitment::ByteRng]
-    Source: 'src/lib.rs', lines 9:0-12:1
+/-- Trait declaration: [rand_core::RngCore]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs', lines 130:0-130:17
+    Name pattern: [rand_core::RngCore]
     Visibility: public -/
-structure ByteRng (Self : Type _) where
-  next_u8 : Self → Result (Std.U8 × Self)
+@[rust_trait "rand_core::RngCore"]
+structure rand_core.RngCore (Self : Type _) where
+  next_u32 : Self → Result (Std.U32 × Self)
+  next_u64 : Self → Result (Std.U64 × Self)
+  fill_bytes : Self → Slice Std.U8 → Result (Self × (Slice Std.U8))
 
 /-- Trait declaration: [commitment::ByteHash]
-    Source: 'src/lib.rs', lines 15:0-18:1
+    Source: 'src/lib.rs', lines 11:0-14:1
     Visibility: public -/
 structure ByteHash (Self : Type _) where
   hash : Self → Std.U8 → Std.U8 → Result Std.U8
 
 /-- [commitment::Opening]
-    Source: 'src/lib.rs', lines 21:0-24:1
+    Source: 'src/lib.rs', lines 17:0-20:1
     Visibility: public -/
 structure Opening where
   message : Std.U8
   salt : Std.U8
 
 /-- [commitment::commit]:
-    Source: 'src/lib.rs', lines 27:0-31:1
+    Source: 'src/lib.rs', lines 23:0-28:1
     Visibility: public -/
 def commit
-  {H : Type _} {R : Type _} (ByteHashInst : ByteHash H) (ByteRngInst : ByteRng
-  R) (hash : H) (rng : R) (message : Std.U8) :
+  {H : Type _} {R : Type _} (ByteHashInst : ByteHash H) (rand_coreRngCoreInst :
+  rand_core.RngCore R) (hash : H) (rng : R) (message : Std.U8) :
   Result ((Std.U8 × Opening) × R)
   := do
-  let (salt, rng1) ← ByteRngInst.next_u8 rng
-  let commitment ← ByteHashInst.hash hash message salt
-  ok ((commitment, { message, salt }), rng1)
+  let salt := Array.repeat 1#usize 0#u8
+  let (s, to_slice_mut_back) ← lift (Array.to_slice_mut salt)
+  let (rng1, s1) ← rand_coreRngCoreInst.fill_bytes rng s
+  let salt1 := to_slice_mut_back s1
+  let i ← Array.index_usize salt1 0#usize
+  let commitment ← ByteHashInst.hash hash message i
+  ok ((commitment, { message, salt := i }), rng1)
 
 /-- [commitment::verify]:
-    Source: 'src/lib.rs', lines 34:0-36:1
+    Source: 'src/lib.rs', lines 31:0-33:1
     Visibility: public -/
 def verify
   {H : Type _} (ByteHashInst : ByteHash H) (hash : H) (commitment : Std.U8)

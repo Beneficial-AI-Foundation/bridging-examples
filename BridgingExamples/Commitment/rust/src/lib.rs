@@ -5,11 +5,7 @@
 //! successfully and return one fixed function of message and salt.
 //! An immutable receiver alone does not establish this requirement.
 
-/// A source of bytes, used for the salt.
-pub trait ByteRng {
-    /// Draw the next byte.
-    fn next_u8(&mut self) -> u8;
-}
+use rand::RngCore;
 
 /// A hash of a message byte and a salt byte.
 pub trait ByteHash {
@@ -24,10 +20,11 @@ pub struct Opening {
 }
 
 /// Draw a salt and hash the message with it. Returns the commitment and its opening.
-pub fn commit<H: ByteHash, R: ByteRng>(hash: &H, rng: &mut R, message: u8) -> (u8, Opening) {
-    let salt = rng.next_u8();
-    let commitment = hash.hash(message, salt);
-    (commitment, Opening { message, salt })
+pub fn commit<H: ByteHash, R: RngCore>(hash: &H, rng: &mut R, message: u8) -> (u8, Opening) {
+    let mut salt = [0u8; 1];
+    rng.fill_bytes(&mut salt);
+    let commitment = hash.hash(message, salt[0]);
+    (commitment, Opening { message, salt: salt[0] })
 }
 
 /// Hash the opening and compare the result with the commitment.
