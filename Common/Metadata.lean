@@ -85,6 +85,9 @@ source position. A record has the fields:
 * `projectionOf`: for a structure field, the structure;
 * `returnsProp`: the type ends in `Prop`, as for a predicate; `isProof`: the type is a
   proposition, as for a theorem; `isFunction`: the type has binders;
+* `returnsResult`: the type ends in `Aeneas.Std.Result T`, as for an Aeneas function or constant.
+  `isUniverse`: the type is a universe `Type u`, as for an opaque Aeneas type. Lean computes both
+  from the type itself, so notation cannot change them.
 * `axioms`, the axioms the declaration depends on, and `links`, the role and target atoms of
   each of its attributes. -/
 elab "#export_explorer " output:str : command => do
@@ -108,6 +111,8 @@ elab "#export_explorer " output:str : command => do
     let type ← liftTermElabM <| Meta.ppExpr info.type
     let returnsProp ← liftTermElabM <| Meta.forallTelescopeReducing info.type fun _ body =>
       pure body.isProp
+    let returnsResult ← liftTermElabM <| Meta.forallTelescopeReducing info.type fun _ body =>
+      pure (body.isAppOfArity `Aeneas.Std.Result 1)
     let isProof ← liftTermElabM <| Meta.isProp info.type
     rows := rows.push <| Json.mkObj [
       ("name", toJson name.toString), ("module", toJson mod.toString),
@@ -116,7 +121,8 @@ elab "#export_explorer " output:str : command => do
       ("selection", toJson ranges.selectionRange.pos.line),
       ("kind", toJson kind), ("type", toJson type.pretty),
       ("projectionOf", toJson ((env.getProjectionStructureName? name).map Name.toString)),
-      ("returnsProp", toJson returnsProp),
+      ("returnsProp", toJson returnsProp), ("returnsResult", toJson returnsResult),
+      ("isUniverse", toJson info.type.isType),
       ("isProof", toJson isProof), ("isFunction", toJson info.type.isForall),
       ("typeReferences", toJson (info.type.getUsedConstants.map Name.toString)),
       ("axioms", toJson (axioms.map Name.toString)),
