@@ -1,0 +1,412 @@
+{
+  "aeneas_version": "nightly-2026.12.04-bdd300b",
+  "charon_version": "0.1.332",
+  "crate": "mlkem_cka",
+  "functions": [
+    {
+      "def_id": 36,
+      "lean_name": "mlkem_cka.alloc.vec.Vec.as_slice",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "alloc::vec::{alloc::vec::Vec<T>}::as_slice",
+      "is_local": false,
+      "source": {
+        "file": "/rustc/library/alloc/src/vec/mod.rs",
+        "begin_line": 1773,
+        "end_line": 1773
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 58,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.ind_cca.incremental.types.Error.Insts.CoreFmtDebug.fmt",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::ind_cca::incremental::types::{impl core::fmt::Debug for libcrux_ml_kem::ind_cca::incremental::types::Error}::fmt",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/ind_cca/incremental/types.rs",
+        "begin_line": 13,
+        "end_line": 13
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 42,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.decapsulate_compressed_key",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::decapsulate_compressed_key",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 34,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.encaps_state_len",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::encaps_state_len",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 38,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.encapsulate1",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::encapsulate1",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 41,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.encapsulate2",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::encapsulate2",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 28,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes.from_seed",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::{libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes}::from_seed",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 29,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes.pk1",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::{libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes}::pk1",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 31,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes.pk2",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::{libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes}::pk2",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 33,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes.sk",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::{libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes}::sk",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 20,
+      "lean_name": "mlkem_cka.generate",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::generate",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 35, "end_line": 44 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 21,
+      "lean_name": "mlkem_cka.encaps1",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::encaps1",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 47, "end_line": 63 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 22,
+      "lean_name": "mlkem_cka.encaps2",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::encaps2",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 66, "end_line": 72 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 23,
+      "lean_name": "mlkem_cka.decaps",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::decaps",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 75, "end_line": 88 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 24,
+      "lean_name": "mlkem_cka.init",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::init",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 108, "end_line": 117 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 25,
+      "lean_name": "mlkem_cka.send",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::send",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 120, "end_line": 139 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 26,
+      "lean_name": "mlkem_cka.recv",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::recv",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 142, "end_line": 156 },
+      "is_opaque": false,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    }
+  ],
+  "types": [
+    {
+      "def_id": 21,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.ind_cca.incremental.types.Error",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::ind_cca::incremental::types::Error",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/ind_cca/incremental/types.rs",
+        "begin_line": 14,
+        "end_line": 14
+      }
+    },
+    {
+      "def_id": 20,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.ind_cca.incremental.types.Ciphertext1",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::ind_cca::incremental::types::Ciphertext1",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/ind_cca/incremental/types.rs",
+        "begin_line": 155,
+        "end_line": 155
+      }
+    },
+    {
+      "def_id": 23,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.ind_cca.incremental.types.Ciphertext2",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::ind_cca::incremental::types::Ciphertext2",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/ind_cca/incremental/types.rs",
+        "begin_line": 168,
+        "end_line": 168
+      }
+    },
+    {
+      "def_id": 18,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      }
+    },
+    {
+      "def_id": 12,
+      "lean_name": "mlkem_cka.Keys",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::Keys",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 28, "end_line": 32 }
+    },
+    {
+      "def_id": 13,
+      "lean_name": "mlkem_cka.State",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::State",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 91, "end_line": 96 }
+    },
+    {
+      "def_id": 14,
+      "lean_name": "mlkem_cka.Message",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "mlkem_cka::Message",
+      "is_local": true,
+      "source": { "file": "src/lib.rs", "begin_line": 99, "end_line": 104 }
+    }
+  ],
+  "globals": [
+    {
+      "def_id": 6,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.constants.SHARED_SECRET_SIZE",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::constants::SHARED_SECRET_SIZE",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/constants.rs",
+        "begin_line": 14,
+        "end_line": 14
+      },
+      "can_fail": true
+    }
+  ],
+  "trait_decls": [
+    {
+      "def_id": 8,
+      "lean_name": "mlkem_cka.rand_core_1.RngCore",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "rand_core#1::RngCore",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs",
+        "begin_line": 130,
+        "end_line": 130
+      }
+    },
+    {
+      "def_id": 5,
+      "lean_name": "mlkem_cka.rand_1.rng.Rng",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "rand#1::rng::Rng",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.9.2/src/rng.rs",
+        "begin_line": 58,
+        "end_line": 58
+      }
+    },
+    {
+      "def_id": 6,
+      "lean_name": "mlkem_cka.rand_core_1.CryptoRng",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "rand_core#1::CryptoRng",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs",
+        "begin_line": 204,
+        "end_line": 204
+      }
+    }
+  ],
+  "trait_impls": [
+    {
+      "def_id": 11,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.ind_cca.incremental.types.Error.Insts.CoreFmtDebug",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::ind_cca::incremental::types::{impl core::fmt::Debug for libcrux_ml_kem::ind_cca::incremental::types::Error}",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/ind_cca/incremental/types.rs",
+        "begin_line": 13,
+        "end_line": 13
+      },
+      "impl_trait_def_id": 9,
+      "impl_trait_rust_name": "core::fmt::Debug",
+      "impl_trait_is_builtin": true
+    }
+  ]
+}

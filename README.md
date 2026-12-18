@@ -23,3 +23,4 @@ See [explorer](https://beneficial-ai-foundation.github.io/bridging-examples/).
 - [**Encrypt then Mac**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=EtM): Encrypt then Mac with sampled keys and nonces.
 - [**One Time Pad**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=OneTimePad): one-time pad encryption of 16-byte blocks.
 - [**Lazy Oracle**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=LazyOracle): a finite lazy oracle: each answer is drawn on the first query of its key.
+- [**ML-KEM Key Agreement**](https://beneficial-ai-foundation.github.io/bridging-examples/#example=MlKemCka): a ping-pong key agreement on spqr's incremental ML-KEM-768, where each message carries a ciphertext for the receiver's key and the sender's next public key, with libcrux kept opaque.
