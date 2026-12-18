@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve, relative, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { examples, root, walk, sharedFileBridges, byMethodOrder } from '../scripts/examples.mjs';
-import { opaqueFunctionNames, auditDeclarations, declarationEvidence, isCheckedTheorem, isAssumption } from './trust.mjs';
+import { opaqueNames, auditDeclarations, declarationEvidence, isCheckedTheorem, isAssumption } from './trust.mjs';
 
 export const hash = text => createHash('sha256').update(text).digest('hex');
 export const stages = ['rust', 'aeneas', 'spec', 'crypto', 'bridge'];
@@ -114,8 +114,8 @@ export function discover(base = root, configs = examples(base)) {
   const check = existsSync(resolve(base, '.lake/explorer/check.json')) ? JSON.parse(read('.lake/explorer/check.json')) : null;
   const extractions = configs.filter(c => existsSync(resolve(base, c.translation)))
     .map(c => ({ ...JSON.parse(read(c.translation)), module: c.module }));
-  const opaqueFunctions = opaqueFunctionNames(extractions, declarations);
-  auditDeclarations(declarations, opaqueFunctions);
+  const opaque = opaqueNames(extractions, declarations).all;
+  auditDeclarations(declarations, opaque);
   if (declarations.length) {
     assert(check, 'Missing Lean check provenance');
     for (const [p, digest] of Object.entries(check.sha256)) assert.equal(hash(read(p)), digest, `Stale Lean metadata: ${p}`);
@@ -237,7 +237,7 @@ export function discover(base = root, configs = examples(base)) {
         if (d.kind === 'definition') example.extracted.push({ name: d.name, kind: d.kind, file: path, start: d.start, end: d.end });
         continue;
       }
-      example.declarations.push({ ...d, file: path, stage: source.stage, method: source.method, methods: source.methods, ...declarationEvidence(d, opaqueFunctions) });
+      example.declarations.push({ ...d, file: path, stage: source.stage, method: source.method, methods: source.methods, ...declarationEvidence(d, opaque) });
     }
     example.declarations.sort((a,b) => a.file.localeCompare(b.file) || a.start-b.start || a.name.localeCompare(b.name));
     if (!example.items.length) example.items.push({ id: 'source', name: 'Source files', category: 'Rust only',

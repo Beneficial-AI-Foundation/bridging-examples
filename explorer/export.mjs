@@ -1,13 +1,13 @@
 // Build every Lean module and write .lake/explorer/declarations.json (from #export_explorer and
-// #export_proof_ranges) and check.json (source hashes, opaque functions, assumptions, revision).
-// Fails on any axiom other than Lean's foundational axioms and Aeneas's opaque functions.
+// #export_proof_ranges) and check.json (source hashes, opaque functions, constants and types, assumptions, revision).
+// Fails on any axiom other than Lean's foundational axioms and Aeneas's opaque functions, constants and types.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { resolve, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 import { root, walk, read } from '../scripts/examples.mjs';
-import { opaqueFunctionNames, auditDeclarations, isAssumption } from './trust.mjs';
+import { opaqueNames, auditDeclarations, isAssumption } from './trust.mjs';
 
 const sources = ['BridgingExamples', 'Common'].flatMap(dir => walk(resolve(root, dir))).filter(p => p.endsWith('.lean'))
   .map(p => relative(root, p)).sort();
@@ -31,8 +31,8 @@ execFileSync('lake', ['env', 'lean', '.lake/explorer/Export.lean'], { cwd: root,
 const declarations = JSON.parse(read('.lake/explorer/declarations.json')).sort((a, b) => a.name.localeCompare(b.name));
 const extractions = translationFiles.map(p => ({ ...JSON.parse(read(p)),
   module: `${p.slice(0, -'/translation.json'.length).replaceAll('/', '.')}.Aeneas` }));
-const opaqueFunctions = opaqueFunctionNames(extractions, declarations);
-auditDeclarations(declarations, opaqueFunctions);
+const opaque = opaqueNames(extractions, declarations);
+auditDeclarations(declarations, opaque.all);
 writeFileSync(resolve(root, '.lake/explorer/declarations.json'), JSON.stringify(declarations, null, 2) + '\n');
 for (const [p, digest] of Object.entries(sha256)) {
   assert.equal(createHash('sha256').update(read(p)).digest('hex'), digest, `Source changed during checking: ${p}; rerun export`);
@@ -46,7 +46,9 @@ let repository = git('remote', 'get-url', 'origin')?.replace(/^git@github.com:/,
 if (!repository?.startsWith('https://github.com/')) repository = null;
 const status = git('status', '--porcelain');
 writeFileSync(resolve(root, '.lake/explorer/check.json'), JSON.stringify({ sha256,
-  opaqueFunctions: [...opaqueFunctions].sort(),
+  opaqueFunctions: [...opaque.functions].sort(),
+  opaqueConstants: [...opaque.constants].sort(),
+  opaqueTypes: [...opaque.types].sort(),
   assumptions: declarations.filter(isAssumption).map(d => d.name).sort(),
   repository,
   revision: git('rev-parse', 'HEAD'),
