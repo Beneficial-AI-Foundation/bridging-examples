@@ -3,55 +3,25 @@ title: "Implementation bridges and RNG models"
 date: "17 November 2026"
 ---
 
-Where probability enters, and what is proved, in developments that connect an implementation to a cryptographic model.
+Projects that connect code to a cryptographic model bring in randomness in one of three ways: the caller passes random bytes to the code (coins), the code asks a generator (request), or the randomness is in an initial state (state).
 
-## Setting
+| Project | Randomness | What is proved |
+|---|---|---|
+| Jasmin with EasyCrypt [[1]][r1] | request | nothing: it defines the interface |
+| Rejection sampling in Jasmin [[3]][r3] | request | the sampler is uniform |
+| Schnorr in Jasmin [[4]][r4] | request | same probabilities as the specification |
+| Compilation of Jasmin's ML-KEM [[5]][r5] | request | compilation preserves the KEM-IND-CCA advantage |
+| CryptoVerif to OCaml [[8]][r8] [[9]][r9] | request | same attack probabilities as the model |
+| Formosa ML-KEM [[2]][r2] | coins | the code matches a specification with an IND-CCA bound |
+| The Last Yard, with SSProve [[7]][r7] | coins | the code matches the abstract scheme |
+| HMAC-DRBG, with VST and FCF [[6]][r6] | state | the C code matches a generator secure for nonadaptive requests |
+| CV2F\* [[10]][r10] | state | nothing: the security statements are axioms |
+| Aeneas [[11]][r11] | none | nothing: extracted code cannot ask for random bytes |
+| VCV-io Interop [[12]][r12] | none | translations preserve sequencing |
+| `runIO` in VCV-io [[13]][r13] | none | nothing |
+| bridging-examples | state | the code has the distribution of its Crypto program |
 
-A *generator* `R` answers a request for `n` bytes with `n` bytes. `R_U` is the ideal generator, whose answers are uniform and independent, and `R_real` is the generator of the running system. For an implementation `P` with specification `M`, probability enters in one of three ways:
-
-```text
-coins     r ←$ Coins;  y ← P(x; r)     the caller samples r
-request   y ← P^R(x)                    P asks a generator R, and the proofs take R = R_U
-state     s ←$ Init;   y ← P(s, x)     the randomness is in an initial state s
-```
-
-## Developments
-
-| | Development | Kind | Proved | Outside the result |
-|---|---|---|---|---|
-| [[1]][r1] | Jasmin with EasyCrypt | request | none: the interface | OS generator = ideal generator |
-| [[3]][r3] | Rejection sampling in Jasmin | request | point probabilities; leakage-freeness | the generator |
-| [[4]][r4] | Schnorr in Jasmin | request | equal probabilities, step by step | the generator |
-| [[5]][r5] | Compilation of Jasmin's ML-KEM | request | compiler correctness; KEM-IND-CCA advantage preserved | the OS generator; the EasyCrypt proof |
-| [[8]][r8] [[9]][r9] | CryptoVerif to OCaml | request | model and code have equal attack probabilities | a perfect generator |
-| [[2]][r2] | Formosa ML-KEM | coins | code against specification; IND-CCA of the specification | the caller's generator; one end-to-end reduction |
-| [[7]][r7] | The Last Yard, with SSProve | coins | implementation against abstract scheme | while-loops; assembly |
-| [[6]][r6] | HMAC-DRBG, with VST and FCF | state | C code against the FCF generator; nonadaptive security | NIST's initialisation; entropy quality |
-| [[10]][r10] | CV2F\* | state | none: the security statements are axioms | the embedding; the reading of the entropy |
-| [[11]][r11] | Aeneas | | | a request for random bytes |
-| [[12]][r12] | VCV-io Interop | | translations preserve sequencing | a request and its interpretation |
-| [[13]][r13] | `runIO` in VCV-io | | none | runtime distribution = ideal distribution |
-| | bridging-examples | state | [`mask_bridge`](https://github.com/Beneficial-AI-Foundation/bridging-examples/blob/9aef1d540d94d5d169d93502319301c3f6e17fd7/BridgingExamples/ByteMask/Oracle/Bridge.lean#L30): extracted function =ᵈ its Crypto program | [`fill_bytes_bridge`](https://github.com/Beneficial-AI-Foundation/bridging-examples/blob/9aef1d540d94d5d169d93502319301c3f6e17fd7/BridgingExamples/ByteMask/Oracle/Bridge.lean#L17): uniform bytes from a drawn state |
-
-Rows without a kind are Lean interfaces into which no probability enters yet. The reference list gives the declarations and their locations.
-
-## From the ideal generator to the real one
-
-For an adversary `A`, its translation `A†` to the specification, and a hidden bit `b`:
-
-```text
-p_b^real  := Pr[G_b(P, R_real, A) = 1]
-p_b^ideal := Pr[G_b(P, R_U, A) = 1]
-q_b^spec  := Pr[G_b(M, R_U, A†) = 1]
-```
-
-If `|p_b^real − p_b^ideal| ≤ ρ_b` and `|p_b^ideal − q_b^spec| ≤ η_b` for each `b`, then, with `Adv := |p_1 − p_0|`,
-
-```text
-Adv_real(A) ≤ Adv_spec(A†) + ρ_0 + ρ_1 + η_0 + η_1
-```
-
-Here `η_b` is the cost of the correspondence under the ideal generator, and `ρ_b` that of replacing the generator. A computational indistinguishability assumption on the real generator can supply `ρ_b`. For Rust, [`OsRng`](https://docs.rs/rand_core/0.6.4/rand_core/struct.OsRng.html) delegates to the operating system through [`getrandom`](https://docs.rs/getrandom/0.3.4/getrandom/) [[14]][r14].
+Every theorem here takes an ideal generator. That the real one behaves like it is a separate assumption [[14]][r14].
 
 ## References and precise locations
 
