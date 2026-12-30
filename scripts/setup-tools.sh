@@ -5,23 +5,24 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$BRIDGE_ROOT"
 
-# These assets and SHA-256 digests belong to the pinned GitHub release below.
+# Aeneas has no release for the pinned Lean 4.37.1 commit; this one is its parent, with the same
+# Charon. These assets and SHA-256 digests belong to the pinned GitHub release below.
 # Keep the Rust host target aligned with the extraction binaries.
-tag=nightly-2026.12.04-bdd300b
+tag=nightly-2026.12.25-e70d34e
 case "$(uname -s)/$(uname -m)" in
   Linux/x86_64)
     asset=aeneas-linux-x86_64.tar.gz
-    digest=6cba7e7f82ac6b013419de71f91c769463ad94729e56fb0f9f784cbd5308174d
+    digest=502229a28cd1fe4fc271c33c68d1ef92234e277473235d4925d3a2143160bb6a
     rust_host=x86_64-unknown-linux-gnu
     ;;
   Linux/aarch64|Linux/arm64)
     asset=aeneas-linux-aarch64.tar.gz
-    digest=4eb4a3a79fb09be7754cd2f13e0c4acf76ed848c56b62de2b78bbb5316789685
+    digest=252e541d1ae72f79284dbca8afce8774b3f93eb5847c4cdc3be929ea03c62090
     rust_host=aarch64-unknown-linux-gnu
     ;;
   Darwin/arm64|Darwin/aarch64)
     asset=aeneas-macos-aarch64.tar.gz
-    digest=5c82da3ed0fa2bb803f8581bfb73c977249c232ebf8cb823c17c4623cc9e963d
+    digest=ff66c7d239dcc0f224def3f9267b0dc4615e5a9de505a9350c931e7f30bca79c
     rust_host=aarch64-apple-darwin
     ;;
   *)
@@ -64,7 +65,7 @@ print("Extraction archive SHA-256 verified.")
 PYHASH
 tar -xzf "$archive" -C .tools/aeneas
 test "$(aeneas -version)" = "aeneas $tag"
-test "$(charon version)" = '0.1.332 (c15e066e00d7e4968a743d5095aa8e14e5a7c530)'
+test "$(charon version)" = '0.1.343 (bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9)'
 test "$(charon toolchain-version)" = "$RUSTUP_TOOLCHAIN"
 
 if [[ ! -x "$CARGO_HOME/bin/rustup" ]]; then

@@ -1,6 +1,6 @@
 {
-  "aeneas_version": "nightly-2026.12.04-bdd300b",
-  "charon_version": "0.1.332",
+  "aeneas_version": "nightly-2026.12.25-e70d34e",
+  "charon_version": "0.1.343",
   "crate": "modular_masking",
   "functions": [
     {

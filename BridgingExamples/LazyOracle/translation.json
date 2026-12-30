@@ -1,6 +1,6 @@
 {
-  "aeneas_version": "nightly-2026.12.04-bdd300b",
-  "charon_version": "0.1.332",
+  "aeneas_version": "nightly-2026.12.25-e70d34e",
+  "charon_version": "0.1.343",
   "crate": "lazy_oracle",
   "functions": [
     {
@@ -32,7 +32,7 @@
   ],
   "types": [
     {
-      "def_id": 5,
+      "def_id": 6,
       "lean_name": "lazy_oracle.LazyOracle",
       "lean_file": "LazyOracle.lean",
       "rust_name": "lazy_oracle::LazyOracle",

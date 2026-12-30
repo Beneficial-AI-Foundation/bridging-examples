@@ -1,6 +1,6 @@
 {
-  "aeneas_version": "nightly-2026.12.04-bdd300b",
-  "charon_version": "0.1.332",
+  "aeneas_version": "nightly-2026.12.25-e70d34e",
+  "charon_version": "0.1.343",
   "crate": "etm",
   "functions": [
     {
@@ -45,7 +45,7 @@
   ],
   "types": [
     {
-      "def_id": 9,
+      "def_id": 10,
       "lean_name": "etm.Keys",
       "lean_file": "Etm.lean",
       "rust_name": "etm::Keys",
@@ -53,7 +53,7 @@
       "source": { "file": "src/lib.rs", "begin_line": 11, "end_line": 14 }
     },
     {
-      "def_id": 10,
+      "def_id": 11,
       "lean_name": "etm.Ciphertext",
       "lean_file": "Etm.lean",
       "rust_name": "etm::Ciphertext",

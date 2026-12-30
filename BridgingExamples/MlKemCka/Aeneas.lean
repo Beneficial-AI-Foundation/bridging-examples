@@ -89,25 +89,6 @@ structure libcrux_ml_kem.ind_cca.incremental.types.Ciphertext2 (LEN :
   Std.Usize) where
   value : Array Std.U8 LEN
 
-/-- [libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 233:8-233:41; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
-    Name pattern: [libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes]
-    Visibility: public -/
-@[rust_type "libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes"]
-axiom libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes : Type
-
-/-- [libcrux_ml_kem::mlkem768::incremental::decapsulate_compressed_key]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 439:8-443:30; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
-    Name pattern: [libcrux_ml_kem::mlkem768::incremental::decapsulate_compressed_key]
-    Visibility: public -/
-@[rust_fun "libcrux_ml_kem::mlkem768::incremental::decapsulate_compressed_key"]
-axiom libcrux_ml_kem.mlkem768.incremental.decapsulate_compressed_key
-  :
-  Array Std.U8 2400#usize →
-    libcrux_ml_kem.ind_cca.incremental.types.Ciphertext1 960#usize →
-    libcrux_ml_kem.ind_cca.incremental.types.Ciphertext2 128#usize → Result
-    (Array Std.U8 32#usize)
-
 /-- [libcrux_ml_kem::mlkem768::incremental::encaps_state_len]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 59:8-59:48; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
     Name pattern: [libcrux_ml_kem::mlkem768::incremental::encaps_state_len]
@@ -115,28 +96,12 @@ axiom libcrux_ml_kem.mlkem768.incremental.decapsulate_compressed_key
 @[rust_fun "libcrux_ml_kem::mlkem768::incremental::encaps_state_len"]
 axiom libcrux_ml_kem.mlkem768.incremental.encaps_state_len : Result Std.Usize
 
-/-- [libcrux_ml_kem::mlkem768::incremental::encapsulate1]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 344:8-349:39; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
-    Name pattern: [libcrux_ml_kem::mlkem768::incremental::encapsulate1]
+/-- [libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes]
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 233:8-233:41; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
+    Name pattern: [libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes]
     Visibility: public -/
-@[rust_fun "libcrux_ml_kem::mlkem768::incremental::encapsulate1"]
-axiom libcrux_ml_kem.mlkem768.incremental.encapsulate1
-  :
-  Slice Std.U8 → Array Std.U8 32#usize → Slice Std.U8 → Slice Std.U8 →
-    Result ((core.result.Result
-    (libcrux_ml_kem.ind_cca.incremental.types.Ciphertext1 960#usize)
-    libcrux_ml_kem.ind_cca.incremental.types.Error) × (Slice Std.U8) × (Slice
-    Std.U8))
-
-/-- [libcrux_ml_kem::mlkem768::incremental::encapsulate2]:
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 407:8-407:111; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
-    Name pattern: [libcrux_ml_kem::mlkem768::incremental::encapsulate2]
-    Visibility: public -/
-@[rust_fun "libcrux_ml_kem::mlkem768::incremental::encapsulate2"]
-axiom libcrux_ml_kem.mlkem768.incremental.encapsulate2
-  :
-  Array Std.U8 2080#usize → Array Std.U8 1152#usize → Result
-    (libcrux_ml_kem.ind_cca.incremental.types.Ciphertext2 128#usize)
+@[rust_type "libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes"]
+axiom libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes : Type
 
 /-- [libcrux_ml_kem::mlkem768::incremental::{libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes}::from_seed]:
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 240:12-240:80; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
@@ -181,6 +146,41 @@ axiom libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes.sk
   :
   libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes → Result (Array
     Std.U8 2400#usize)
+
+/-- [libcrux_ml_kem::mlkem768::incremental::encapsulate1]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 344:8-349:39; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
+    Name pattern: [libcrux_ml_kem::mlkem768::incremental::encapsulate1]
+    Visibility: public -/
+@[rust_fun "libcrux_ml_kem::mlkem768::incremental::encapsulate1"]
+axiom libcrux_ml_kem.mlkem768.incremental.encapsulate1
+  :
+  Slice Std.U8 → Array Std.U8 32#usize → Slice Std.U8 → Slice Std.U8 →
+    Result ((core.result.Result
+    (libcrux_ml_kem.ind_cca.incremental.types.Ciphertext1 960#usize)
+    libcrux_ml_kem.ind_cca.incremental.types.Error) × (Slice Std.U8) × (Slice
+    Std.U8))
+
+/-- [libcrux_ml_kem::mlkem768::incremental::encapsulate2]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 407:8-407:111; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
+    Name pattern: [libcrux_ml_kem::mlkem768::incremental::encapsulate2]
+    Visibility: public -/
+@[rust_fun "libcrux_ml_kem::mlkem768::incremental::encapsulate2"]
+axiom libcrux_ml_kem.mlkem768.incremental.encapsulate2
+  :
+  Array Std.U8 2080#usize → Array Std.U8 1152#usize → Result
+    (libcrux_ml_kem.ind_cca.incremental.types.Ciphertext2 128#usize)
+
+/-- [libcrux_ml_kem::mlkem768::incremental::decapsulate_compressed_key]:
+    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem.rs', lines 439:8-443:30; this code is generated from a macro invocation at: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs', lines 745:4-745:25
+    Name pattern: [libcrux_ml_kem::mlkem768::incremental::decapsulate_compressed_key]
+    Visibility: public -/
+@[rust_fun "libcrux_ml_kem::mlkem768::incremental::decapsulate_compressed_key"]
+axiom libcrux_ml_kem.mlkem768.incremental.decapsulate_compressed_key
+  :
+  Array Std.U8 2400#usize →
+    libcrux_ml_kem.ind_cca.incremental.types.Ciphertext1 960#usize →
+    libcrux_ml_kem.ind_cca.incremental.types.Ciphertext2 128#usize → Result
+    (Array Std.U8 32#usize)
 
 /-- Trait declaration: [rand_core#1::RngCore]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.5/src/lib.rs', lines 130:0-130:17

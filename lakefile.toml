@@ -6,18 +6,24 @@ defaultTargets = ["BridgingExamples", "Common"]
 # dependencies are the ones VCVio and Mathlib pin.
 [[require]]
 name = "verso"
-git = "https://github.com/leanprover/verso.git"
-rev = "6674cf83c82a2c260bf5827d44e58f26568f7cbe"
+git = "https://github.com/leanprover/verso"
+rev = "df1f1b371ac1dddb9f817ac91e54f4745ab6e0df"
 
 [[require]]
 name = "VCVio"
-git = "https://github.com/Verified-zkEVM/VCVio.git"
-rev = "8781becff83faa559bfd1f1abf376d6e3ecd8f2d"
+git = "https://github.com/Verified-zkEVM/VCVio"
+rev = "72d5a06854a24492ca40b65f7c91b65c7023057a"
+
+# VCVio pins Mathlib v4.37.0; Aeneas and the Lean toolchain are on 4.37.1.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.1"
 
 [[require]]
 name = "aeneas"
 git = "https://github.com/AeneasVerif/aeneas.git"
-rev = "bdd300bddcc9704c6c46273d38478ed30af1c5f3"
+rev = "5a1b6eb7abc81e3ec82724c23a4b027d5b7c0a91"
 subDir = "backends/lean"
 
 # One folder per example: the generated Aeneas.lean and the handwritten Spec, Crypto and Bridge,
