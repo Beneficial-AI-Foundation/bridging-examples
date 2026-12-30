@@ -5,8 +5,7 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/env.sh"
 cd "$BRIDGE_ROOT"
 
-# Aeneas has no release for the pinned Lean 4.37.1 commit; this one is its parent, with the same
-# Charon. These assets and SHA-256 digests belong to the pinned GitHub release below.
+# The last Aeneas release before the commit pinned in lakefile.toml, with its SHA-256 digests.
 # Keep the Rust host target aligned with the extraction binaries.
 tag=nightly-2026.12.25-e70d34e
 case "$(uname -s)/$(uname -m)" in
