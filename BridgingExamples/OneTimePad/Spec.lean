@@ -3,7 +3,7 @@ import Common.Result
 import Common.Metadata
 import Common.Oracle.Buffers
 
-namespace one_time_pad.Oracle.Spec
+namespace one_time_pad.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
@@ -128,4 +128,4 @@ theorem encrypt_decrypt (key message : Array U8 16#usize) :
     (do let c ← encrypt key message; decrypt key c) = Result.ok message := by
   rw [encrypt_eq, Aeneas.Std.bind_ok, decrypt_encrypt]
 
-end one_time_pad.Oracle.Spec
+end one_time_pad.Spec

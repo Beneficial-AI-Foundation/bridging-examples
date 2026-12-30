@@ -1,5 +1,5 @@
 import BridgingExamples.OneTimePad.Aeneas
-import BridgingExamples.OneTimePad.Oracle.Spec
+import BridgingExamples.OneTimePad.Spec
 import BridgingExamples.OneTimePad.Oracle.Crypto
 import Common.Byte
 

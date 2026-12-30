@@ -1,4 +1,4 @@
-import BridgingExamples.OneTimePad.Oracle.Spec
+import BridgingExamples.OneTimePad.Spec
 import BridgingExamples.OneTimePad.Oracle.Crypto
 import BridgingExamples.OneTimePad.Oracle.Helpers
 import Common.Correspondence
