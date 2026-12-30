@@ -54,6 +54,13 @@ def sliceOfVector (buffer : Slice U8) (bytes : List.Vector U8 buffer.length) : S
 @[simp] theorem sliceOfVector_val (buffer : Slice U8) (bytes : List.Vector U8 buffer.length) :
     (sliceOfVector buffer bytes).val = bytes.val := Slice.from_val _ _
 
+/-- An array filled from a slice of its length holds the bytes of the slice. -/
+theorem from_slice_sliceOfVector_val {n : Usize} (a : Array U8 n) {buffer : Slice U8}
+    (h : buffer.length = n.val) (bytes : List.Vector U8 buffer.length) :
+    (Array.from_slice a (sliceOfVector buffer bytes)).val = bytes.val := by
+  rw [Array.from_slice_val, sliceOfVector_val]
+  simp [bytes.property, h]
+
 /-- The empty slice is the default slice, so that a list of slices can be read with `[i]!`. -/
 instance {α : Type _} : Inhabited (Slice α) := ⟨Slice.new α⟩
 

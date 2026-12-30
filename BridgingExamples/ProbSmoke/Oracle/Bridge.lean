@@ -46,7 +46,7 @@ theorem fill_random_bridge {R : Type} (inst : rand_core.RngCore R) (initial : Pr
       (fun filled : List (Slice U8) => filled[0]!) <$>
         fillBytes inst rng [buffer] := by
     intro rng
-    simp only [Spec.fill_random_spec, Spec.fill_random, fillBytes, resultMap_eq_bind, uncurry_eq,
+    simp only [Spec.fill_random_eq, Spec.fill_random, fillBytes, resultMap_eq_bind, uncurry_eq,
       pure_tc_eq, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok, List.getElem!_cons_zero]
   simp only [hfactor]
   -- The assumption replaces the filled buffer by uniform bytes.

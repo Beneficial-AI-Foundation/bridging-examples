@@ -27,7 +27,6 @@ def fill_bytes_bridge {R : Type} (inst : rand_core.RngCore R) (states : ℕ → 
 /-- For `rng ← states(n)`, `mask(rng, v)` has the distribution of `Crypto.mask(v)` paired with a
 state `rng1 ← states(n - 1)`. -/
 theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (states : ℕ → ProbComp R)
-    (hspec : Spec.fill_bytes_spec inst)
     (hbridge : fill_bytes_bridge inst states)
     (v : U8) (n : ℕ) (hn : 1 ≤ n) :
     (do
@@ -41,17 +40,18 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (states : ℕ → Pr
   -- `mask` is its `fill_bytes` call on a one-byte buffer, followed by the rest of its spec
   -- program.
   have hmask : ∀ rng, byte_mask.mask inst rng v =
-      inst.fill_bytes rng (zeros 1#usize) >>= fun (rng1, pad) =>
+      inst.fill_bytes rng (zeros 1#usize) >>= fun (rng1, filled) =>
+        let pad := Array.from_slice (Array.repeat 1#usize 0#u8) filled
         Result.ok ((pad.val[0]!, v ^^^ pad.val[0]!), rng1) := by
     intro rng
-    rw [Spec.mask_spec inst hspec]
+    rw [Spec.mask_eq]
     rfl
   simp only [hmask]
   -- The assumption replaces the filled buffer by uniform bytes, and the next state by a state
   -- drawn from `states (n - 1)`.
   refine (bind_call (hbridge n (zeros 1#usize) (by simpa [zeros] using hn)) _).trans ?_
   simp only [Crypto.fill_bytes, Crypto.mask, bind_assoc, pure_bind, Aeneas.Std.bind_tc_ok,
-    sliceOfVector_val]
+    from_slice_sliceOfVector_val _ (zeros_length _)]
   have hlen : (zeros 1#usize).length = 1 := by simp [zeros]
   simp only [hlen]
   -- The one-byte buffer holds the one byte of `Crypto.fill_bytes`.

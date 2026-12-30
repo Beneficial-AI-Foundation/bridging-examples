@@ -7,6 +7,22 @@ namespace one_time_pad.Spec
 
 open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
 
+/-- `fill_bytes` succeeds and returns a buffer of the same length as the buffer it is given. -/
+@[assumption_for rand_core.RngCore.fill_bytes]
+def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
+  ∀ rng buffer,
+    inst.fill_bytes rng buffer ⦃ (_, filled) => filled.length = buffer.length ⦄
+
+/-- `keygen` succeeds. -/
+@[step, spec_for one_time_pad.keygen]
+theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R)
+    (h : fill_bytes_spec inst.RngCoreInst)
+    (rng : R) :
+    one_time_pad.keygen inst rng ⦃ _ => True ⦄ := by
+  unfold fill_bytes_spec at h
+  unfold one_time_pad.keygen
+  step*
+
 /-- The spec program of `keygen`:
 
     keygen(rng) =
@@ -22,7 +38,7 @@ def keygen {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
 
 /-- `keygen` returns the same result as `Spec.keygen`. -/
 @[spec_for one_time_pad.keygen]
-theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
+theorem keygen_eq {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
     one_time_pad.keygen inst rng = Spec.keygen inst rng := by
   simp only [one_time_pad.keygen, Spec.keygen, lift, Array.to_slice_mut, Aeneas.Std.bind_ok,
     uncurry_eq, zeros, pure_tc_eq]
