@@ -12,6 +12,8 @@ const titles = { rust:'Rust', aeneas:'Aeneas', spec:'Spec', crypto:'Crypto', bri
 // `files`: the file shown in each panel. `opened`: the declaration that a panel shows after a
 // click on one of its uses; `returns`: what the panel showed before each such click.
 let data, item, home = false, state = {}, files = {}, drag = null, opened = {}, returns = {};
+// The bridge method the reader chose last. Another example opens in it when it has that method.
+let preferredMethod = '';
 const widths = new Map();
 const openProofs = new Set();
 const mobile = matchMedia('(max-width: 760px)');
@@ -22,6 +24,8 @@ function load() {
   const params = new URLSearchParams(location.hash.slice(1));
   home = params.get('view') === 'home' || (!params.has('example') && !bundle.defaultExample);
   opened = {}; returns = {};
+  if (params.get('method')) preferredMethod = params.get('method');
+  else if (preferredMethod) params.set('method', preferredMethod);
   const selected = Explorer.normalize(bundle, params);
   data = Explorer.view(Explorer.example(bundle, selected.example), selected.method);
   item = Explorer.item(data, selected.item);
@@ -291,13 +295,13 @@ function provenance() {
 $('#example-picker').innerHTML='<option value="">Overview</option>'+bundle.examples.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
 $('#example-picker').onchange=e=>{
   if(!e.target.value){location.hash='view=home';return;}
-  home=false;data=Explorer.view(Explorer.example(bundle,e.target.value));state.example=data.id;state.method=data.method?.id ?? '';select(null);
+  home=false;data=Explorer.view(Explorer.example(bundle,e.target.value),preferredMethod);state.example=data.id;state.method=data.method?.id ?? '';select(null);
 };
 // Switches the bridge method and keeps the selected atom. A panel moves to the file that holds the
 // atom's declarations in the new method; a panel whose file stays keeps its scroll position.
 $('#method-picker').onchange=e=>{
   const before={...files};
-  opened={};returns={};
+  opened={};returns={};preferredMethod=e.target.value;
   data=Explorer.view(Explorer.example(bundle,state.example),e.target.value);state.method=data.method?.id ?? '';
   item=Explorer.item(data,state.item);state.item=item?.id ?? '';if(!item)state.mode='files';
   for(const stage of Explorer.stages){
