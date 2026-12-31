@@ -1,10 +1,10 @@
 {
-  "aeneas_version": "nightly-2026.12.04-bdd300b",
-  "charon_version": "0.1.332",
+  "aeneas_version": "nightly-2026.12.25-e70d34e",
+  "charon_version": "0.1.343",
   "crate": "mlkem_cka",
   "functions": [
     {
-      "def_id": 36,
+      "def_id": 37,
       "lean_name": "mlkem_cka.alloc.vec.Vec.as_slice",
       "lean_file": "MlkemCka.lean",
       "rust_name": "alloc::vec::{alloc::vec::Vec<T>}::as_slice",
@@ -21,7 +21,7 @@
       "reducible": false
     },
     {
-      "def_id": 58,
+      "def_id": 59,
       "lean_name": "mlkem_cka.libcrux_ml_kem.ind_cca.incremental.types.Error.Insts.CoreFmtDebug.fmt",
       "lean_file": "MlkemCka.lean",
       "rust_name": "libcrux_ml_kem::ind_cca::incremental::types::{impl core::fmt::Debug for libcrux_ml_kem::ind_cca::incremental::types::Error}::fmt",
@@ -38,24 +38,7 @@
       "reducible": false
     },
     {
-      "def_id": 42,
-      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.decapsulate_compressed_key",
-      "lean_file": "MlkemCka.lean",
-      "rust_name": "libcrux_ml_kem::mlkem768::incremental::decapsulate_compressed_key",
-      "is_local": false,
-      "source": {
-        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
-        "begin_line": 745,
-        "end_line": 745
-      },
-      "is_opaque": true,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 34,
+      "def_id": 35,
       "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.encaps_state_len",
       "lean_file": "MlkemCka.lean",
       "rust_name": "libcrux_ml_kem::mlkem768::incremental::encaps_state_len",
@@ -72,41 +55,7 @@
       "reducible": false
     },
     {
-      "def_id": 38,
-      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.encapsulate1",
-      "lean_file": "MlkemCka.lean",
-      "rust_name": "libcrux_ml_kem::mlkem768::incremental::encapsulate1",
-      "is_local": false,
-      "source": {
-        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
-        "begin_line": 745,
-        "end_line": 745
-      },
-      "is_opaque": true,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 41,
-      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.encapsulate2",
-      "lean_file": "MlkemCka.lean",
-      "rust_name": "libcrux_ml_kem::mlkem768::incremental::encapsulate2",
-      "is_local": false,
-      "source": {
-        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
-        "begin_line": 745,
-        "end_line": 745
-      },
-      "is_opaque": true,
-      "can_fail": true,
-      "can_diverge": false,
-      "is_rec": false,
-      "reducible": false
-    },
-    {
-      "def_id": 28,
+      "def_id": 29,
       "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes.from_seed",
       "lean_file": "MlkemCka.lean",
       "rust_name": "libcrux_ml_kem::mlkem768::incremental::{libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes}::from_seed",
@@ -123,7 +72,7 @@
       "reducible": false
     },
     {
-      "def_id": 29,
+      "def_id": 30,
       "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes.pk1",
       "lean_file": "MlkemCka.lean",
       "rust_name": "libcrux_ml_kem::mlkem768::incremental::{libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes}::pk1",
@@ -140,7 +89,7 @@
       "reducible": false
     },
     {
-      "def_id": 31,
+      "def_id": 32,
       "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes.pk2",
       "lean_file": "MlkemCka.lean",
       "rust_name": "libcrux_ml_kem::mlkem768::incremental::{libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes}::pk2",
@@ -157,10 +106,61 @@
       "reducible": false
     },
     {
-      "def_id": 33,
+      "def_id": 34,
       "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.KeyPairCompressedBytes.sk",
       "lean_file": "MlkemCka.lean",
       "rust_name": "libcrux_ml_kem::mlkem768::incremental::{libcrux_ml_kem::mlkem768::incremental::KeyPairCompressedBytes}::sk",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 39,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.encapsulate1",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::encapsulate1",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 42,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.encapsulate2",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::encapsulate2",
+      "is_local": false,
+      "source": {
+        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
+        "begin_line": 745,
+        "end_line": 745
+      },
+      "is_opaque": true,
+      "can_fail": true,
+      "can_diverge": false,
+      "is_rec": false,
+      "reducible": false
+    },
+    {
+      "def_id": 43,
+      "lean_name": "mlkem_cka.libcrux_ml_kem.mlkem768.incremental.decapsulate_compressed_key",
+      "lean_file": "MlkemCka.lean",
+      "rust_name": "libcrux_ml_kem::mlkem768::incremental::decapsulate_compressed_key",
       "is_local": false,
       "source": {
         "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/libcrux-ml-kem-0.0.10/src/mlkem768.rs",
@@ -315,7 +315,7 @@
       }
     },
     {
-      "def_id": 12,
+      "def_id": 13,
       "lean_name": "mlkem_cka.Keys",
       "lean_file": "MlkemCka.lean",
       "rust_name": "mlkem_cka::Keys",
@@ -323,7 +323,7 @@
       "source": { "file": "src/lib.rs", "begin_line": 28, "end_line": 32 }
     },
     {
-      "def_id": 13,
+      "def_id": 14,
       "lean_name": "mlkem_cka.State",
       "lean_file": "MlkemCka.lean",
       "rust_name": "mlkem_cka::State",
@@ -331,7 +331,7 @@
       "source": { "file": "src/lib.rs", "begin_line": 91, "end_line": 96 }
     },
     {
-      "def_id": 14,
+      "def_id": 15,
       "lean_name": "mlkem_cka.Message",
       "lean_file": "MlkemCka.lean",
       "rust_name": "mlkem_cka::Message",
@@ -404,7 +404,7 @@
         "begin_line": 13,
         "end_line": 13
       },
-      "impl_trait_def_id": 9,
+      "impl_trait_def_id": 10,
       "impl_trait_rust_name": "core::fmt::Debug",
       "impl_trait_is_builtin": true
     }
