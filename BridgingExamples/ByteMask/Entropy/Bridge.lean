@@ -2,6 +2,7 @@ import BridgingExamples.ByteMask.Spec
 import BridgingExamples.ByteMask.Entropy.Crypto
 import Common.Correspondence
 import Common.Metadata
+import Common.Oracle.Buffers
 
 /-! Randomness as entropy in the generator state. -/
 
@@ -37,15 +38,14 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (states : ℕ → Pr
       let (pad, masked) ← Crypto.mask v
       let rng1 ← states (n - 1)
       pure (Result.ok ((pad, masked), rng1))) := by
-  -- `mask` is its `fill_bytes` call on a one-byte buffer, followed by the rest of its spec
-  -- program.
+  -- `mask` is its `fill_bytes` call on a one-byte buffer, followed by the masking of `v`.
   have hmask : ∀ rng, byte_mask.mask inst rng v =
       inst.fill_bytes rng (zeros 1#usize) >>= fun (rng1, filled) =>
         let pad := Array.from_slice (Array.repeat 1#usize 0#u8) filled
         Result.ok ((pad.val[0]!, v ^^^ pad.val[0]!), rng1) := by
     intro rng
-    rw [Spec.mask_eq]
-    rfl
+    simp [byte_mask.mask, lift, Array.to_slice_mut, Array.index_usize, zeros, uncurry_eq,
+      bind_tc_eq]
   simp only [hmask]
   -- The assumption replaces the filled buffer by uniform bytes, and the next state by a state
   -- drawn from `states (n - 1)`.

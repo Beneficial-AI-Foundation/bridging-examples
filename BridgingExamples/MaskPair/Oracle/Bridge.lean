@@ -1,4 +1,4 @@
-import BridgingExamples.MaskPair.Spec
+import BridgingExamples.MaskPair.Aeneas
 import BridgingExamples.MaskPair.Oracle.Crypto
 import BridgingExamples.MaskPair.Oracle.Helpers
 import Common.Correspondence
@@ -48,9 +48,8 @@ theorem mask_bridge {R : Type} (inst : rand_core.RngCore R) (initial : ProbComp 
         (pad.val[0]!, v ^^^ pad.val[0]!)) <$>
         fillBytes inst rng [zeros 1#usize] := by
     intro rng
-    simp only [Spec.mask_eq, Spec.mask, fillBytes, resultMap_eq_bind,
-      uncurry_eq, pure_tc_eq, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok,
-      List.getElem!_cons_zero]
+    simp [mask, lift, Array.to_slice_mut, Array.index_usize, zeros, fillBytes, resultMap_eq_bind,
+      uncurry_eq, pure_tc_eq]
   simp only [hfactor]
   -- The assumption replaces the filled buffer by uniform bytes.
   refine (map_call (hbridge [zeros 1#usize] (by simp)) _).trans ?_
@@ -86,9 +85,8 @@ theorem mask_pair_bridge {R : Type} (inst : rand_core.RngCore R) (initial : Prob
           (pad2.val[0]!, (v2 ^^^ (v1 ^^^ pad1.val[0]!)) ^^^ pad2.val[0]!))) <$>
         fillBytes inst rng [zeros 1#usize, zeros 1#usize] := by
     intro rng
-    simp only [Spec.mask_pair_eq, Spec.mask_pair, Spec.mask, fillBytes,
-      resultMap_eq_bind, uncurry_eq, pure_tc_eq, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok,
-      List.getElem!_cons_zero, List.getElem!_cons_succ]
+    simp [mask_pair, mask, lift, Array.to_slice_mut, Array.index_usize, zeros, fillBytes,
+      resultMap_eq_bind, uncurry_eq, pure_tc_eq]
   simp only [hfactor]
   -- The assumption replaces the two filled buffers by uniform bytes.
   refine (map_call (hbridge [zeros 1#usize, zeros 1#usize] (by simp)) _).trans ?_
