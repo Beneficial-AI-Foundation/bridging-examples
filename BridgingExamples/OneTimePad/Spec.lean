@@ -22,7 +22,7 @@ theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R)
   unfold one_time_pad.keygen
   step*
 
-/-- The byte-wise XOR of two blocks. -/
+/-- The byte-wise XOR `a ⊕ b` of two blocks. -/
 def xorBlock (a b : Array U8 16#usize) : Array U8 16#usize :=
   Array.from (List.zipWith (· ^^^ ·) a.val b.val) (by simp)
 
@@ -48,8 +48,8 @@ theorem eq_of_getElem! (a b : Array U8 16#usize)
   have := h j (by simp at hja; omega)
   rwa [getElem!_pos _ j hja, getElem!_pos _ j hjb] at this
 
-/-- If `i ≤ 16` and the first `i` entries of `c` are the XORs of `key` and `message`, then
-`encrypt_loop key message c i` returns `xorBlock key message`. -/
+/-- If `i ≤ 16` and `c[j] = key[j] ⊕ message[j]` for all `j < i`, then
+`encrypt_loop(key, message, c, i) = key ⊕ message`. -/
 @[spec_for encrypt_loop]
 theorem encrypt_loop_spec (key message c : Array U8 16#usize) (i : Usize)
     (hi : i.val ≤ 16)
@@ -88,7 +88,7 @@ theorem encrypt_loop_spec (key message c : Array U8 16#usize) (i : Usize)
       exact hc' j (by scalar_tac)
   · exact ⟨hi, hc⟩
 
-/-- `encrypt key message` returns `xorBlock key message`. -/
+/-- `encrypt(key, message) = key ⊕ message`. -/
 @[step, spec_for encrypt]
 theorem encrypt_spec (key message : Array U8 16#usize) :
     encrypt key message ⦃ c => c = xorBlock key message ⦄ := by
@@ -100,13 +100,13 @@ theorem encrypt_eq (key message : Array U8 16#usize) :
   obtain ⟨c, hc, rfl⟩ := returns (encrypt_spec key message)
   exact hc
 
-/-- `decrypt key c` returns `xorBlock key c`. -/
+/-- `decrypt(key, c) = key ⊕ c`. -/
 @[step, spec_for decrypt]
 theorem decrypt_spec (key c : Array U8 16#usize) : decrypt key c ⦃ m => m = xorBlock key c ⦄ := by
   unfold decrypt
   exact encrypt_spec key c
 
-/-- `decrypt key` returns `message` on `xorBlock key message`. -/
+/-- `decrypt(key, key ⊕ message) = message`. -/
 theorem decrypt_encrypt (key message : Array U8 16#usize) :
     decrypt key (xorBlock key message) = Result.ok message := by
   rw [decrypt, encrypt_eq]
@@ -117,7 +117,7 @@ theorem decrypt_encrypt (key message : Array U8 16#usize) :
   apply UScalar.eq_of_val_eq
   simp
 
-/-- `encrypt key message` succeeds, and `decrypt key` returns `message` on its result. -/
+/-- `decrypt(key, encrypt(key, message)) = message`. -/
 @[spec_for decrypt encrypt]
 theorem encrypt_decrypt (key message : Array U8 16#usize) :
     encrypt key message

@@ -5,13 +5,13 @@ namespace modular_masking.Spec
 
 open Aeneas Aeneas.Std BridgingExamples
 
-/-- `sample_range` succeeds and returns a value below its bound `q > 0`. -/
+/-- For `q > 0`, `sample_range(q)` succeeds and returns some `pad < q`. -/
 @[assumption_for sample_range]
 def sample_range_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
   ∀ (rng : R) (q : U32), 0 < q.val →
     sample_range inst rng q ⦃ (pad, _) => pad.val < q.val ⦄
 
-/-- `random_field` returns a value below its bound `q > 0`. -/
+/-- For `q > 0`, `random_field(q)` returns some `pad < q`. -/
 @[step, spec_for modular_masking.random_field]
 theorem random_field_spec {R : Type} (inst : rand_core.RngCore R)
     (h : sample_range_spec inst)
@@ -21,14 +21,14 @@ theorem random_field_spec {R : Type} (inst : rand_core.RngCore R)
   unfold modular_masking.random_field
   step*
 
-/-- `field_mask` adds `value` and `pad` modulo `q`. -/
+/-- For `q > 0`, `field_mask(q, value, pad) = (value + pad) mod q`. -/
 @[step, spec_for field_mask]
 theorem field_mask_spec (q value pad : U32) (hq : 0 < q.val) :
     field_mask q value pad ⦃ r => r.val = (value.val + pad.val) % q.val ⦄ := by
   unfold field_mask
   step*
 
-/-- `random_mask` returns the sum of `value` and a pad below `q`, modulo `q`. -/
+/-- For `q > 0`, `random_mask(q, value)` returns `(value + pad) mod q` for some `pad < q`. -/
 @[step, spec_for modular_masking.random_mask]
 theorem random_mask_spec {R : Type} (inst : rand_core.RngCore R)
     (h : sample_range_spec inst)

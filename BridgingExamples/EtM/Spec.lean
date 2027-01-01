@@ -14,7 +14,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
 /-- A block of 16 bytes: a message or its encryption. -/
 abbrev Block := Array U8 16#usize
 
-/-- The cipher's `decrypt` recovers the message that its `encrypt` encrypted. -/
+/-- The cipher is correct: `decrypt(key, nonce, encrypt(key, nonce, message)) = some message`. -/
 @[assumption_for Cipher]
 def Cipher_spec {E : Type} (cipherInst : Cipher E) (self : E) : Prop :=
   ∀ key nonce message,
@@ -23,7 +23,7 @@ def Cipher_spec {E : Type} (cipherInst : Cipher E) (self : E) : Prop :=
       cipherInst.decrypt self key nonce body
         ⦃ decrypted => decrypted = some message ⦄ ⦄
 
-/-- The authenticator's `verify` accepts the tag that its `authenticate` returns. -/
+/-- The MAC is correct: `verify(key, nonce, body, authenticate(key, nonce, body)) = true`. -/
 @[assumption_for Mac]
 def Mac_spec {M : Type} (macInst : Mac M) (self : M) : Prop :=
   ∀ key nonce body,
@@ -42,8 +42,7 @@ theorem keygen_spec {R : Type} (inst : rand_core.RngCore R)
   unfold etm.keygen
   step*
 
-/-- `encrypt` returns a body that the cipher decrypts to the message, and a tag that the
-authenticator accepts. -/
+/-- `encrypt` returns `(nonce, body, tag)`: `body` decrypts to the message, and `tag` is valid. -/
 @[step, spec_for etm.encrypt]
 theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
     (macInst : Mac M) (cipher : E) (mac : M)
@@ -61,7 +60,7 @@ theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : C
   unfold etm.encrypt
   step*
 
-/-- `decrypt` returns what the cipher decrypts if the tag is accepted, and nothing otherwise. -/
+/-- `decrypt` returns the cipher's decryption of the body if the tag is valid, else `none`. -/
 @[step, spec_for etm.decrypt]
 theorem decrypt_spec {E M : Type} (cipherInst : Cipher E) (macInst : Mac M) (cipher : E) (mac : M)
     (keys : Keys) (ciphertext : Ciphertext) {accepted : Bool} {message : Option Block}
@@ -74,7 +73,7 @@ theorem decrypt_spec {E M : Type} (cipherInst : Cipher E) (macInst : Mac M) (cip
   unfold etm.decrypt
   step*
 
-/-- `decrypt` recovers the message that `encrypt` encrypted. -/
+/-- `decrypt(keys, encrypt(keys, message)) = some message`. -/
 @[spec_for etm.encrypt etm.decrypt]
 theorem encrypt_decrypt {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
     (macInst : Mac M) (cipher : E) (mac : M)

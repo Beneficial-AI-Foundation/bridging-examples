@@ -11,7 +11,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
   ∀ rng buffer,
     inst.fill_bytes rng buffer ⦃ (_, filled) => filled.length = buffer.length ⦄
 
-/-- The value that the oracle holds for `key`. -/
+/-- `oracle[key]`, the value that the oracle holds for `key`, or `none`. -/
 def LazyOracle.entry (oracle : LazyOracle) (key : Bool) : Option U8 :=
   if key then oracle.true_value else oracle.false_value
 
@@ -23,8 +23,8 @@ theorem new_spec :
   unfold lazy_oracle.LazyOracle.new
   step*
 
-/-- `query` returns the value that the oracle holds for `key`, and first stores one if there is
-none. -/
+/-- `query(oracle, key)` returns `value` and `oracle[key ↦ value]`, where `value = oracle[key]`
+unless this is `none`. -/
 @[step, spec_for lazy_oracle.LazyOracle.query]
 theorem query_spec {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)
@@ -41,7 +41,7 @@ theorem query_spec {R : Type} (inst : rand_core.RngCore R)
       ite_true, bind_ok] <;>
     step* <;> simp_all
 
-/-- Two queries for the same key return the same value. -/
+/-- Two queries in a row for the same key return the same value. -/
 @[spec_for lazy_oracle.LazyOracle.query]
 theorem query_query {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)

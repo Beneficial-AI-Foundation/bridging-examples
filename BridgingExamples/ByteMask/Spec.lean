@@ -11,7 +11,7 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
   ∀ rng buffer,
     inst.fill_bytes rng buffer ⦃ (_, filled) => filled.length = buffer.length ⦄
 
-/-- `mask` returns a pad and the value masked with it. -/
+/-- `mask(v)` returns `(pad, v ⊕ pad)`. -/
 @[step, spec_for byte_mask.mask]
 theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)
@@ -21,12 +21,12 @@ theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
   unfold byte_mask.mask
   step*
 
-/-- `unmask` removes the pad from the masked byte. -/
+/-- `unmask(pad, masked) = masked ⊕ pad`. -/
 @[step, spec_for unmask]
 theorem unmask_spec (pad masked : U8) : unmask pad masked ⦃ r => r = masked ^^^ pad ⦄ := by
   simp [unmask]
 
-/-- `unmask` recovers the value that `mask` masked. -/
+/-- `unmask(mask(v)) = v`. -/
 @[spec_for byte_mask.mask unmask]
 theorem mask_unmask {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)
