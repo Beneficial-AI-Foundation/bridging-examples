@@ -11,20 +11,26 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
   ∀ rng buffer,
     inst.fill_bytes rng buffer ⦃ (_, filled) => filled.length = buffer.length ⦄
 
-/-- The method `hash` succeeds and returns the value of the function `hashFn`. -/
+/-- `hash` succeeds and returns the same value each time for the same message and salt. -/
 @[assumption_for ByteHash]
-def ByteHash_spec {H : Type} (hashInst : ByteHash H) (self : H) (hashFn : U8 → U8 → U8) : Prop :=
+def ByteHash_spec {H : Type} (hashInst : ByteHash H) (self : H) : Prop :=
   ∀ message salt,
-    hashInst.hash self message salt ⦃ c => c = hashFn message salt ⦄
+    hashInst.hash self message salt
+    ⦃ value =>
+      hashInst.hash self message salt
+        ⦃ value1 => value1 = value ⦄ ⦄
 
 /-- `commit` returns the hash of the message with a salt, and the message and the salt as the
 opening. -/
 @[step, spec_for commitment.commit]
 theorem commit_spec {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R)
-    (self : H) {hashFn : U8 → U8 → U8} (hhash : ByteHash_spec hashInst self hashFn)
+    (self : H) (hhash : ByteHash_spec hashInst self)
     (h : fill_bytes_spec inst) (rng : R) (message : U8) :
     commitment.commit hashInst inst self rng message
-    ⦃ ((c, opening), _) => opening.message = message ∧ c = hashFn message opening.salt ⦄ := by
+    ⦃ ((c, opening), _) =>
+      opening.message = message ∧
+      hashInst.hash self opening.message opening.salt
+        ⦃ value => value = c ⦄ ⦄ := by
   unfold fill_bytes_spec at h
   unfold ByteHash_spec at hhash
   unfold commitment.commit
@@ -32,18 +38,18 @@ theorem commit_spec {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCo
 
 /-- `verify` returns whether the commitment is the hash of the opening. -/
 @[step, spec_for commitment.verify]
-theorem verify_spec {H : Type} (hashInst : ByteHash H) (self : H) {hashFn : U8 → U8 → U8}
-    (hhash : ByteHash_spec hashInst self hashFn) (c : U8) (opening : Opening) :
+theorem verify_spec {H : Type} (hashInst : ByteHash H) (self : H) (c : U8) (opening : Opening)
+    {value : U8}
+    (hhash : hashInst.hash self opening.message opening.salt ⦃ value1 => value1 = value ⦄) :
     commitment.verify hashInst self c opening
-    ⦃ valid => valid = decide (c = hashFn opening.message opening.salt) ⦄ := by
-  unfold ByteHash_spec at hhash
+    ⦃ valid => valid = decide (c = value) ⦄ := by
   unfold commitment.verify
   step*
 
 /-- `verify` accepts the commitment and the opening that `commit` returns. -/
 @[spec_for commitment.commit commitment.verify]
 theorem commit_verify {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R)
-    (self : H) {hashFn : U8 → U8 → U8} (hhash : ByteHash_spec hashInst self hashFn)
+    (self : H) (hhash : ByteHash_spec hashInst self)
     (h : fill_bytes_spec inst) (rng : R) (message : U8) :
     commitment.commit hashInst inst self rng message
     ⦃ ((c, opening), _) =>
@@ -51,6 +57,5 @@ theorem commit_verify {H R : Type} (hashInst : ByteHash H) (inst : rand_core.Rng
         ⦃ valid => valid = true ⦄ ⦄ := by
   step
   step*
-  simp_all
 
 end commitment.Spec
