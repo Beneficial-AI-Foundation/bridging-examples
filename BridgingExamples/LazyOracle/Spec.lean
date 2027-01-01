@@ -18,8 +18,8 @@ def LazyOracle.entry (oracle : LazyOracle) (key : Bool) : Option U8 :=
 /-- `new` returns the empty oracle. -/
 @[step, spec_for lazy_oracle.LazyOracle.new]
 theorem new_spec :
-    lazy_oracle.LazyOracle.new ⦃ oracle =>
-      oracle = { false_value := none, true_value := none } ⦄ := by
+    lazy_oracle.LazyOracle.new
+    ⦃ oracle => oracle = { false_value := none, true_value := none } ⦄ := by
   unfold lazy_oracle.LazyOracle.new
   step*
 
@@ -29,7 +29,8 @@ none. -/
 theorem query_spec {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)
     (oracle : LazyOracle) (key : Bool) (rng : R) :
-    lazy_oracle.LazyOracle.query inst oracle key rng ⦃ (value, oracle1, _) =>
+    lazy_oracle.LazyOracle.query inst oracle key rng
+    ⦃ (value, oracle1, _) =>
       LazyOracle.entry oracle1 key = some value ∧
       LazyOracle.entry oracle1 (!key) = LazyOracle.entry oracle (!key) ∧
       ∀ stored, LazyOracle.entry oracle key = some stored → value = stored ⦄ := by
@@ -45,11 +46,11 @@ theorem query_spec {R : Type} (inst : rand_core.RngCore R)
 theorem query_query {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)
     (oracle : LazyOracle) (key : Bool) (rng : R) :
-    (do
-      let (value, oracle1, rng1) ← lazy_oracle.LazyOracle.query inst oracle key rng
-      let (value1, _, _) ← lazy_oracle.LazyOracle.query inst oracle1 key rng1
-      pure (value, value1))
-    ⦃ (value, value1) => value1 = value ⦄ := by
+    lazy_oracle.LazyOracle.query inst oracle key rng
+    ⦃ (value, oracle1, rng1) =>
+      lazy_oracle.LazyOracle.query inst oracle1 key rng1
+        ⦃ (value1, _, _) => value1 = value ⦄ ⦄ := by
+  step
   step*
 
 end lazy_oracle.Spec

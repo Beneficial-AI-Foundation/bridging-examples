@@ -33,7 +33,8 @@ theorem field_mask_spec (q value pad : U32) (hq : 0 < q.val) :
 theorem random_mask_spec {R : Type} (inst : rand_core.RngCore R)
     (h : sample_range_spec inst)
     (rng : R) (q value : U32) (hq : 0 < q.val) :
-    modular_masking.random_mask inst rng q value ⦃ (masked, _) =>
+    modular_masking.random_mask inst rng q value
+    ⦃ (masked, _) =>
       ∃ pad : U32, pad.val < q.val ∧ masked.val = (value.val + pad.val) % q.val ⦄ := by
   unfold modular_masking.random_mask
   step*

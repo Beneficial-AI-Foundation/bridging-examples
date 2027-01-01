@@ -31,10 +31,11 @@ theorem unmask_spec (pad masked : U8) : unmask pad masked ⦃ r => r = masked ^^
 theorem mask_unmask {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)
     (rng : R) (v : U8) :
-    (do
-      let ((pad, masked), _) ← byte_mask.mask inst rng v
-      unmask pad masked)
-    ⦃ r => r = v ⦄ := by
+    byte_mask.mask inst rng v
+    ⦃ ((pad, masked), _) =>
+      unmask pad masked
+        ⦃ r => r = v ⦄ ⦄ := by
+  step
   step*
   apply UScalar.eq_of_val_eq
   simp [*]

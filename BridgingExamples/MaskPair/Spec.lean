@@ -27,7 +27,8 @@ combined by XOR with the first masked byte. -/
 theorem mask_pair_spec {R : Type} (inst : rand_core.RngCore R)
     (h : fill_bytes_spec inst)
     (rng : R) (v1 v2 : U8) :
-    mask_pair.mask_pair inst rng v1 v2 ⦃ (((pad1, masked1), (pad2, masked2)), _) =>
+    mask_pair.mask_pair inst rng v1 v2
+    ⦃ (((pad1, masked1), (pad2, masked2)), _) =>
       masked1 = v1 ^^^ pad1 ∧ masked2 = (v2 ^^^ masked1) ^^^ pad2 ⦄ := by
   unfold mask_pair.mask_pair
   step*

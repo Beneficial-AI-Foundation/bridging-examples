@@ -120,7 +120,10 @@ theorem decrypt_encrypt (key message : Array U8 16#usize) :
 /-- `encrypt key message` succeeds, and `decrypt key` returns `message` on its result. -/
 @[spec_for decrypt encrypt]
 theorem encrypt_decrypt (key message : Array U8 16#usize) :
-    (do let c ← encrypt key message; decrypt key c) = Result.ok message := by
-  rw [encrypt_eq, Aeneas.Std.bind_ok, decrypt_encrypt]
+    encrypt key message
+    ⦃ c =>
+      decrypt key c
+        ⦃ m => m = message ⦄ ⦄ := by
+  simp [encrypt_eq, decrypt_encrypt]
 
 end one_time_pad.Spec

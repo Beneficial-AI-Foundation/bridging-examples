@@ -23,8 +23,8 @@ opening. -/
 theorem commit_spec {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R)
     (self : H) {hashFn : U8 → U8 → U8} (hhash : ByteHash_spec hashInst self hashFn)
     (h : fill_bytes_spec inst) (rng : R) (message : U8) :
-    commitment.commit hashInst inst self rng message ⦃ ((c, opening), _) =>
-      opening.message = message ∧ c = hashFn message opening.salt ⦄ := by
+    commitment.commit hashInst inst self rng message
+    ⦃ ((c, opening), _) => opening.message = message ∧ c = hashFn message opening.salt ⦄ := by
   unfold fill_bytes_spec at h
   unfold ByteHash_spec at hhash
   unfold commitment.commit
@@ -34,8 +34,8 @@ theorem commit_spec {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCo
 @[step, spec_for commitment.verify]
 theorem verify_spec {H : Type} (hashInst : ByteHash H) (self : H) {hashFn : U8 → U8 → U8}
     (hhash : ByteHash_spec hashInst self hashFn) (c : U8) (opening : Opening) :
-    commitment.verify hashInst self c opening ⦃ valid =>
-      valid = decide (c = hashFn opening.message opening.salt) ⦄ := by
+    commitment.verify hashInst self c opening
+    ⦃ valid => valid = decide (c = hashFn opening.message opening.salt) ⦄ := by
   unfold ByteHash_spec at hhash
   unfold commitment.verify
   step*
@@ -45,10 +45,11 @@ theorem verify_spec {H : Type} (hashInst : ByteHash H) (self : H) {hashFn : U8 �
 theorem commit_verify {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R)
     (self : H) {hashFn : U8 → U8 → U8} (hhash : ByteHash_spec hashInst self hashFn)
     (h : fill_bytes_spec inst) (rng : R) (message : U8) :
-    (do
-      let ((c, opening), _) ← commitment.commit hashInst inst self rng message
-      commitment.verify hashInst self c opening)
-    ⦃ valid => valid = true ⦄ := by
+    commitment.commit hashInst inst self rng message
+    ⦃ ((c, opening), _) =>
+      commitment.verify hashInst self c opening
+        ⦃ valid => valid = true ⦄ ⦄ := by
+  step
   step*
   simp_all
 
