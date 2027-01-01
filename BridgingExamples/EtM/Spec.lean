@@ -11,26 +11,36 @@ def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
   ∀ rng buffer,
     inst.fill_bytes rng buffer ⦃ (_, filled) => filled.length = buffer.length ⦄
 
-/-- A block of 16 bytes: a message or its encryption. -/
+/-- A key of the cipher or of the MAC. -/
+abbrev Key := Array U8 32#usize
+
+/-- A nonce. -/
+abbrev Nonce := Array U8 12#usize
+
+/-- A block of 16 bytes: a message, its encryption, or a tag. -/
 abbrev Block := Array U8 16#usize
 
-/-- The cipher is correct: `decrypt(key, nonce, encrypt(key, nonce, message)) = some message`. -/
+/-- The cipher computes `Enc` and `Dec`, which are correct:
+`Dec(key, nonce, Enc(key, nonce, message)) = message`. -/
 @[assumption_for Cipher]
-def Cipher_spec {E : Type} (cipherInst : Cipher E) (self : E) : Prop :=
-  ∀ key nonce message,
-    cipherInst.encrypt self key nonce message
-    ⦃ body =>
-      cipherInst.decrypt self key nonce body
-        ⦃ decrypted => decrypted = some message ⦄ ⦄
+def Cipher_spec {E : Type} (cipherInst : Cipher E) (self : E)
+    (Enc : Key → Nonce → Block → Block) (Dec : Key → Nonce → Block → Option Block) : Prop :=
+  (∀ key nonce message,
+    cipherInst.encrypt self key nonce message ⦃ body => body = Enc key nonce message ⦄) ∧
+  (∀ key nonce body,
+    cipherInst.decrypt self key nonce body ⦃ message => message = Dec key nonce body ⦄) ∧
+  (∀ key nonce message, Dec key nonce (Enc key nonce message) = some message)
 
-/-- The MAC is correct: `verify(key, nonce, body, authenticate(key, nonce, body)) = true`. -/
+/-- The MAC computes `Tag` and `Vrfy`, which are correct:
+`Vrfy(key, (nonce, body), Tag(key, (nonce, body))) = 1`. -/
 @[assumption_for Mac]
-def Mac_spec {M : Type} (macInst : Mac M) (self : M) : Prop :=
-  ∀ key nonce body,
-    macInst.authenticate self key nonce body
-    ⦃ tag =>
-      macInst.verify self key nonce body tag
-        ⦃ valid => valid = true ⦄ ⦄
+def Mac_spec {M : Type} (macInst : Mac M) (self : M)
+    (Tag : Key → Nonce → Block → Block) (Vrfy : Key → Nonce → Block → Block → Bool) : Prop :=
+  (∀ key nonce body,
+    macInst.authenticate self key nonce body ⦃ tag => tag = Tag key nonce body ⦄) ∧
+  (∀ key nonce body tag,
+    macInst.verify self key nonce body tag ⦃ valid => valid = Vrfy key nonce body tag ⦄) ∧
+  (∀ key nonce body, Vrfy key nonce body (Tag key nonce body) = true)
 
 /-- `keygen` succeeds. -/
 @[step, spec_for etm.keygen]
@@ -42,33 +52,62 @@ theorem keygen_spec {R : Type} (inst : rand_core.RngCore R)
   unfold etm.keygen
   step*
 
-/-- `decrypt` returns the cipher's decryption of the body if the tag is valid, else `none`. -/
+/-- `encrypt` encrypts the message, then authenticates the nonce and the body:
+
+    encrypt((enc_key, mac_key), message; nonce) =
+      body ← Enc(enc_key, nonce, message)
+      tag ← Tag(mac_key, (nonce, body))
+      return (nonce, body, tag)
+-/
+@[step, spec_for etm.encrypt]
+theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
+    (macInst : Mac M) (cipher : E) (mac : M) {Enc Dec Tag Vrfy}
+    (hcipher : Cipher_spec cipherInst cipher Enc Dec) (hmac : Mac_spec macInst mac Tag Vrfy)
+    (h : fill_bytes_spec inst) (rng : R) (keys : Keys) (message : Block) :
+    etm.encrypt inst cipherInst macInst rng cipher mac keys message
+    ⦃ (ciphertext, _) =>
+      ciphertext.body = Enc keys.enc_key ciphertext.nonce message ∧
+      ciphertext.tag = Tag keys.mac_key ciphertext.nonce ciphertext.body ⦄ := by
+  unfold fill_bytes_spec at h
+  obtain ⟨hencrypt, _, _⟩ := hcipher
+  obtain ⟨hauthenticate, _, _⟩ := hmac
+  unfold etm.encrypt
+  step*
+
+/-- `decrypt` verifies the tag, then decrypts the body:
+
+    decrypt((enc_key, mac_key), (nonce, body, tag)) =
+      if Vrfy(mac_key, (nonce, body), tag) = 0 then return ⊥
+      return Dec(enc_key, nonce, body)
+-/
 @[step, spec_for etm.decrypt]
 theorem decrypt_spec {E M : Type} (cipherInst : Cipher E) (macInst : Mac M) (cipher : E) (mac : M)
-    (keys : Keys) (ciphertext : Ciphertext) {accepted : Bool} {message : Option Block}
-    (hmac : macInst.verify mac keys.mac_key ciphertext.nonce ciphertext.body ciphertext.tag
-      ⦃ valid => valid = accepted ⦄)
-    (hcipher : cipherInst.decrypt cipher keys.enc_key ciphertext.nonce ciphertext.body
-      ⦃ decrypted => decrypted = message ⦄) :
+    {Enc Dec Tag Vrfy}
+    (hcipher : Cipher_spec cipherInst cipher Enc Dec) (hmac : Mac_spec macInst mac Tag Vrfy)
+    (keys : Keys) (ciphertext : Ciphertext) :
     etm.decrypt cipherInst macInst cipher mac keys ciphertext
-    ⦃ decrypted => decrypted = if accepted then message else none ⦄ := by
+    ⦃ decrypted =>
+      decrypted =
+        if Vrfy keys.mac_key ciphertext.nonce ciphertext.body ciphertext.tag
+        then Dec keys.enc_key ciphertext.nonce ciphertext.body
+        else none ⦄ := by
+  obtain ⟨_, hdecrypt, _⟩ := hcipher
+  obtain ⟨_, hverify, _⟩ := hmac
   unfold etm.decrypt
   step*
 
-/-- `decrypt(keys, encrypt(keys, message)) = some message`. -/
-@[step, spec_for etm.encrypt etm.decrypt]
+/-- Encrypt then Mac is correct: `decrypt(keys, encrypt(keys, message)) = message`. -/
+@[spec_for etm.encrypt etm.decrypt]
 theorem encrypt_decrypt {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
-    (macInst : Mac M) (cipher : E) (mac : M)
-    (hcipher : Cipher_spec cipherInst cipher) (hmac : Mac_spec macInst mac)
+    (macInst : Mac M) (cipher : E) (mac : M) {Enc Dec Tag Vrfy}
+    (hcipher : Cipher_spec cipherInst cipher Enc Dec) (hmac : Mac_spec macInst mac Tag Vrfy)
     (h : fill_bytes_spec inst) (rng : R) (keys : Keys) (message : Block) :
     etm.encrypt inst cipherInst macInst rng cipher mac keys message
     ⦃ (ciphertext, _) =>
       etm.decrypt cipherInst macInst cipher mac keys ciphertext
         ⦃ decrypted => decrypted = some message ⦄ ⦄ := by
-  unfold fill_bytes_spec at h
-  unfold Cipher_spec at hcipher
-  unfold Mac_spec at hmac
-  unfold etm.encrypt
+  step
   step*
+  simp [*, hcipher.2.2, hmac.2.2]
 
 end etm.Spec
