@@ -42,24 +42,6 @@ theorem keygen_spec {R : Type} (inst : rand_core.RngCore R)
   unfold etm.keygen
   step*
 
-/-- `encrypt` returns `(nonce, body, tag)`: `body` decrypts to the message, and `tag` is valid. -/
-@[step, spec_for etm.encrypt]
-theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
-    (macInst : Mac M) (cipher : E) (mac : M)
-    (hcipher : Cipher_spec cipherInst cipher) (hmac : Mac_spec macInst mac)
-    (h : fill_bytes_spec inst) (rng : R) (keys : Keys) (message : Block) :
-    etm.encrypt inst cipherInst macInst rng cipher mac keys message
-    ⦃ (ciphertext, _) =>
-      cipherInst.decrypt cipher keys.enc_key ciphertext.nonce ciphertext.body
-        ⦃ decrypted => decrypted = some message ⦄ ∧
-      macInst.verify mac keys.mac_key ciphertext.nonce ciphertext.body ciphertext.tag
-        ⦃ valid => valid = true ⦄ ⦄ := by
-  unfold fill_bytes_spec at h
-  unfold Cipher_spec at hcipher
-  unfold Mac_spec at hmac
-  unfold etm.encrypt
-  step*
-
 /-- `decrypt` returns the cipher's decryption of the body if the tag is valid, else `none`. -/
 @[step, spec_for etm.decrypt]
 theorem decrypt_spec {E M : Type} (cipherInst : Cipher E) (macInst : Mac M) (cipher : E) (mac : M)
@@ -74,7 +56,7 @@ theorem decrypt_spec {E M : Type} (cipherInst : Cipher E) (macInst : Mac M) (cip
   step*
 
 /-- `decrypt(keys, encrypt(keys, message)) = some message`. -/
-@[spec_for etm.encrypt etm.decrypt]
+@[step, spec_for etm.encrypt etm.decrypt]
 theorem encrypt_decrypt {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
     (macInst : Mac M) (cipher : E) (mac : M)
     (hcipher : Cipher_spec cipherInst cipher) (hmac : Mac_spec macInst mac)
@@ -83,7 +65,10 @@ theorem encrypt_decrypt {R E M : Type} (inst : rand_core.RngCore R) (cipherInst 
     ⦃ (ciphertext, _) =>
       etm.decrypt cipherInst macInst cipher mac keys ciphertext
         ⦃ decrypted => decrypted = some message ⦄ ⦄ := by
-  step
+  unfold fill_bytes_spec at h
+  unfold Cipher_spec at hcipher
+  unfold Mac_spec at hmac
+  unfold etm.encrypt
   step*
 
 end etm.Spec
