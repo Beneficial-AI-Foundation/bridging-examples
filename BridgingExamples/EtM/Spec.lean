@@ -23,24 +23,27 @@ abbrev Tag := Array U8 16#usize
 /-- A nonce of 12 bytes. -/
 abbrev Nonce := Array U8 12#usize
 
-/-- The cipher implementation computes `encrypt` and `decrypt`. -/
+/-- The methods `encrypt` and `decrypt` succeed and return the values of the functions `encryptFn`
+and `decryptFn`. -/
 @[assumption_for Cipher]
 def Cipher_spec {E : Type} (cipherInst : Cipher E) (self : E)
-    (encrypt : Key → Nonce → Block → Block) (decrypt : Key → Nonce → Block → Option Block) : Prop :=
+    (encryptFn : Key → Nonce → Block → Block) (decryptFn : Key → Nonce → Block → Option Block) :
+    Prop :=
   (∀ key nonce message,
-    cipherInst.encrypt self key nonce message ⦃ body => body = encrypt key nonce message ⦄) ∧
+    cipherInst.encrypt self key nonce message ⦃ body => body = encryptFn key nonce message ⦄) ∧
   (∀ key nonce body,
-    cipherInst.decrypt self key nonce body ⦃ message => message = decrypt key nonce body ⦄)
+    cipherInst.decrypt self key nonce body ⦃ message => message = decryptFn key nonce body ⦄)
 
-/-- The authenticator implementation computes `authenticate` and `verify`. -/
+/-- The methods `authenticate` and `verify` succeed and return the values of the functions
+`authenticateFn` and `verifyFn`. -/
 @[assumption_for Mac]
 def Mac_spec {M : Type} (macInst : Mac M) (self : M)
-    (authenticate : Key → Nonce → Block → Tag) (verify : Key → Nonce → Block → Tag → Bool) :
+    (authenticateFn : Key → Nonce → Block → Tag) (verifyFn : Key → Nonce → Block → Tag → Bool) :
     Prop :=
   (∀ key nonce body,
-    macInst.authenticate self key nonce body ⦃ tag => tag = authenticate key nonce body ⦄) ∧
+    macInst.authenticate self key nonce body ⦃ tag => tag = authenticateFn key nonce body ⦄) ∧
   (∀ key nonce body tag,
-    macInst.verify self key nonce body tag ⦃ valid => valid = verify key nonce body tag ⦄)
+    macInst.verify self key nonce body tag ⦃ valid => valid = verifyFn key nonce body tag ⦄)
 
 /-- `keygen` succeeds. -/
 @[step, spec_for etm.keygen]
@@ -57,13 +60,13 @@ two. -/
 @[step, spec_for etm.encrypt]
 theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
     (macInst : Mac M) (cipher : E) (mac : M)
-    {encryptBlock decryptBlock authenticate verify}
-    (hcipher : Cipher_spec cipherInst cipher encryptBlock decryptBlock)
-    (hmac : Mac_spec macInst mac authenticate verify)
+    {encryptFn decryptFn authenticateFn verifyFn}
+    (hcipher : Cipher_spec cipherInst cipher encryptFn decryptFn)
+    (hmac : Mac_spec macInst mac authenticateFn verifyFn)
     (h : fill_bytes_spec inst) (rng : R) (keys : Keys) (message : Block) :
     etm.encrypt inst cipherInst macInst rng cipher mac keys message ⦃ (ciphertext, _) =>
-      ciphertext.body = encryptBlock keys.enc_key ciphertext.nonce message ∧
-      ciphertext.tag = authenticate keys.mac_key ciphertext.nonce ciphertext.body ⦄ := by
+      ciphertext.body = encryptFn keys.enc_key ciphertext.nonce message ∧
+      ciphertext.tag = authenticateFn keys.mac_key ciphertext.nonce ciphertext.body ⦄ := by
   unfold fill_bytes_spec at h
   obtain ⟨hencrypt, _⟩ := hcipher
   obtain ⟨hauthenticate, _⟩ := hmac
@@ -73,13 +76,13 @@ theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : C
 /-- `decrypt` returns the decryption of the body if the tag is accepted, and nothing otherwise. -/
 @[step, spec_for etm.decrypt]
 theorem decrypt_spec {E M : Type} (cipherInst : Cipher E) (macInst : Mac M) (cipher : E) (mac : M)
-    {encryptBlock decryptBlock authenticate verify}
-    (hcipher : Cipher_spec cipherInst cipher encryptBlock decryptBlock)
-    (hmac : Mac_spec macInst mac authenticate verify)
+    {encryptFn decryptFn authenticateFn verifyFn}
+    (hcipher : Cipher_spec cipherInst cipher encryptFn decryptFn)
+    (hmac : Mac_spec macInst mac authenticateFn verifyFn)
     (keys : Keys) (ciphertext : Ciphertext) :
     etm.decrypt cipherInst macInst cipher mac keys ciphertext ⦃ message =>
-      message = if verify keys.mac_key ciphertext.nonce ciphertext.body ciphertext.tag
-        then decryptBlock keys.enc_key ciphertext.nonce ciphertext.body else none ⦄ := by
+      message = if verifyFn keys.mac_key ciphertext.nonce ciphertext.body ciphertext.tag
+        then decryptFn keys.enc_key ciphertext.nonce ciphertext.body else none ⦄ := by
   obtain ⟨_, hdecrypt⟩ := hcipher
   obtain ⟨_, hverify⟩ := hmac
   unfold etm.decrypt
@@ -90,12 +93,12 @@ and the authenticator accepts its own tags. -/
 @[spec_for etm.encrypt etm.decrypt]
 theorem encrypt_decrypt {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
     (macInst : Mac M) (cipher : E) (mac : M)
-    {encryptBlock decryptBlock authenticate verify}
-    (hcipher : Cipher_spec cipherInst cipher encryptBlock decryptBlock)
-    (hmac : Mac_spec macInst mac authenticate verify)
+    {encryptFn decryptFn authenticateFn verifyFn}
+    (hcipher : Cipher_spec cipherInst cipher encryptFn decryptFn)
+    (hmac : Mac_spec macInst mac authenticateFn verifyFn)
     (hinverse : ∀ key nonce message,
-      decryptBlock key nonce (encryptBlock key nonce message) = some message)
-    (haccept : ∀ key nonce body, verify key nonce body (authenticate key nonce body) = true)
+      decryptFn key nonce (encryptFn key nonce message) = some message)
+    (haccept : ∀ key nonce body, verifyFn key nonce body (authenticateFn key nonce body) = true)
     (h : fill_bytes_spec inst) (rng : R) (keys : Keys) (message : Block) :
     (do
       let (ciphertext, _) ← etm.encrypt inst cipherInst macInst rng cipher mac keys message
