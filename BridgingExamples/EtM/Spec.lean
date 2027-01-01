@@ -1,5 +1,6 @@
 import BridgingExamples.EtM.Aeneas
 import Common.Metadata
+import Common.Result
 
 namespace etm.Spec
 
@@ -18,15 +19,19 @@ abbrev Block := Array U8 16#usize
 @[assumption_for Cipher]
 def Cipher_spec {E : Type} (cipherInst : Cipher E) (self : E) : Prop :=
   ∀ key nonce message,
-    cipherInst.encrypt self key nonce message ⦃ body =>
-      cipherInst.decrypt self key nonce body ⦃ decrypted => decrypted = some message ⦄ ⦄
+    (do
+      let body ← cipherInst.encrypt self key nonce message
+      cipherInst.decrypt self key nonce body)
+    ⦃ decrypted => decrypted = some message ⦄
 
 /-- The authenticator's `verify` accepts the tag that its `authenticate` returns. -/
 @[assumption_for Mac]
 def Mac_spec {M : Type} (macInst : Mac M) (self : M) : Prop :=
   ∀ key nonce body,
-    macInst.authenticate self key nonce body ⦃ tag =>
-      macInst.verify self key nonce body tag ⦃ valid => valid = true ⦄ ⦄
+    (do
+      let tag ← macInst.authenticate self key nonce body
+      macInst.verify self key nonce body tag)
+    ⦃ valid => valid = true ⦄
 
 /-- `keygen` succeeds. -/
 @[step, spec_for etm.keygen]
@@ -45,14 +50,12 @@ theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : C
     (macInst : Mac M) (cipher : E) (mac : M)
     (hcipher : Cipher_spec cipherInst cipher) (hmac : Mac_spec macInst mac)
     (h : fill_bytes_spec inst) (rng : R) (keys : Keys) (message : Block) :
-    etm.encrypt inst cipherInst macInst rng cipher mac keys message ⦃ (ciphertext, _) =>
-      cipherInst.decrypt cipher keys.enc_key ciphertext.nonce ciphertext.body
-        ⦃ decrypted => decrypted = some message ⦄ ∧
-      macInst.verify mac keys.mac_key ciphertext.nonce ciphertext.body ciphertext.tag
-        ⦃ valid => valid = true ⦄ ⦄ := by
+    etm.encrypt inst cipherInst macInst rng cipher mac keys message ⦃ (⟨nonce, body, tag⟩, _) =>
+      cipherInst.decrypt cipher keys.enc_key nonce body ⦃ decrypted => decrypted = some message ⦄ ∧
+      macInst.verify mac keys.mac_key nonce body tag ⦃ valid => valid = true ⦄ ⦄ := by
   unfold fill_bytes_spec at h
-  unfold Cipher_spec at hcipher
-  unfold Mac_spec at hmac
+  simp only [Cipher_spec, spec_bind_iff] at hcipher
+  simp only [Mac_spec, spec_bind_iff] at hmac
   unfold etm.encrypt
   step*
 
@@ -79,6 +82,8 @@ theorem encrypt_decrypt {R E M : Type} (inst : rand_core.RngCore R) (cipherInst 
       let (ciphertext, _) ← etm.encrypt inst cipherInst macInst rng cipher mac keys message
       etm.decrypt cipherInst macInst cipher mac keys ciphertext)
     ⦃ decrypted => decrypted = some message ⦄ := by
+  step
+  obtain ⟨hdecrypt, hverify⟩ := ciphertext_post
   step*
 
 end etm.Spec

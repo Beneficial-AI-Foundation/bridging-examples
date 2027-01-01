@@ -57,6 +57,15 @@ theorem returns {α : Type} {m : Aeneas.Std.Result α} {p : α → Prop} (h : Ae
   | fail e => simp at h
   | div => simp at h
 
+open Aeneas Aeneas.Std in
+/-- A spec of two calls is a spec of the first, whose postcondition is the spec of the second. -/
+theorem spec_bind_iff {α β : Type} {m : Result α} {k : α → Result β} {p : β → Prop} :
+    (do
+      let x ← m
+      k x) ⦃ y => p y ⦄ ↔
+    m ⦃ x => k x ⦃ y => p y ⦄ ⦄ := by
+  induction m using resultCases <;> simp
+
 /-- Use all result events when comparing output distributions. -/
 instance {α : Type} : MeasurableSpace (Aeneas.Std.Result α) := ⊤
 
