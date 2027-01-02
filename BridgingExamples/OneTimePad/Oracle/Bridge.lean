@@ -1,4 +1,4 @@
-import BridgingExamples.OneTimePad.Oracle.Spec
+import BridgingExamples.OneTimePad.Spec
 import BridgingExamples.OneTimePad.Oracle.Crypto
 import BridgingExamples.OneTimePad.Oracle.Helpers
 import Common.Correspondence
@@ -45,7 +45,7 @@ theorem keygen_bridge {R : Type} (inst : rand_core.CryptoRng R) (initial : ProbC
       (fun filled : List (Slice U8) => Array.from_slice (Array.repeat 16#usize 0#u8) filled[0]!) <$>
         fillBytes inst.RngCoreInst rng [zeros 16#usize] := by
     intro rng
-    simp only [Spec.keygen_spec, Spec.keygen, fillBytes, resultMap_eq_bind, uncurry_eq,
+    simp only [keygen, lift, Array.to_slice_mut, zeros, fillBytes, resultMap_eq_bind, uncurry_eq,
       pure_tc_eq, Aeneas.Std.bind_assoc, Aeneas.Std.bind_ok, List.getElem!_cons_zero]
   simp only [hfactor]
   -- The assumption replaces the filled buffer by uniform bytes.

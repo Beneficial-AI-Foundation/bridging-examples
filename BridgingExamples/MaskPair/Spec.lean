@@ -1,65 +1,44 @@
 import BridgingExamples.MaskPair.Aeneas
-import Common.Result
 import Common.Metadata
-import Common.Oracle.Buffers
-
-set_option linter.dupNamespace false
 
 namespace mask_pair.Spec
 
-open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
+open Aeneas Aeneas.Std BridgingExamples
 
-/-- If `fill_bytes` succeeds, the buffer it returns has the same length as the buffer it is
-given. -/
+/-- `fill_bytes(rng, buffer)` succeeds and returns `(rng1, filled)` with `|filled| = |buffer|`. The
+relation `Fill(rng, filled, rng1)` holds for the state, the returned bytes and the new state. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
-def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
-  ∀ rng buffer rng1 filled,
-    inst.fill_bytes rng buffer = .ok (rng1, filled) →
-      filled.length = buffer.length
+def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) (Fill : R → List U8 → R → Prop) :
+    Prop :=
+  ∀ rng buffer,
+    inst.fill_bytes rng buffer
+    ⦃ (rng1, filled) => filled.length = buffer.length ∧ Fill rng filled rng1 ⦄
 
-/-- The spec program of `mask`:
-
-    mask(rng, v) =
-      (rng1, pad) ← fill_bytes(rng, 1)
-      return ((pad[0], v ⊕ pad[0]), rng1)
--/
-def mask {R : Type} (inst : rand_core.RngCore R) (rng : R) (v : U8) : Result ((U8 × U8) × R) := do
-  let (rng1, pad) ← inst.fill_bytes rng (zeros 1#usize)
-  pure ((pad.val[0]!, v ^^^ pad.val[0]!), rng1)
-
-/-- `mask` returns the same result as `Spec.mask`. -/
-@[spec_for mask_pair.mask]
+/-- `mask(rng, v)` returns `((pad, v ⊕ pad), rng1)` with `Fill(rng, [pad], rng1)`. -/
+@[step, spec_for mask_pair.mask]
 theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
-    (h : fill_bytes_spec inst)
+    {Fill} (h : fill_bytes_spec inst Fill)
     (rng : R) (v : U8) :
-    mask_pair.mask inst rng v = Spec.mask inst rng v := by
-  simp only [mask_pair.mask, Spec.mask, lift, Array.to_slice_mut, Aeneas.Std.bind_ok, uncurry_eq,
-    zeros, pure_tc_eq]
-  refine bind_congr_ok _ fun ⟨rng1, filled⟩ hfill => ?_
-  have hlen : filled.val.length = 1 := by simpa using h _ _ _ _ hfill
-  obtain ⟨byte, hbyte⟩ := List.length_eq_one_iff.mp hlen
-  simp [Array.from_slice, Array.index_usize, hbyte]
+    mask_pair.mask inst rng v
+    ⦃ ((pad, masked), rng1) => Fill rng [pad] rng1 ∧ masked = v ^^^ pad ⦄ := by
+  unfold fill_bytes_spec at h
+  unfold mask_pair.mask
+  step*
+  obtain ⟨_, hs1⟩ := List.length_eq_one_iff.mp (show s1.val.length = 1 by scalar_tac)
+  exact ⟨by simp_all, by scalar_tac⟩
 
-/-- The spec program of `mask_pair`:
-
-    mask_pair(rng, v1, v2) =
-      ((pad1, masked1), rng1) ← mask(rng, v1)
-      ((pad2, masked2), rng2) ← mask(rng1, v2 ⊕ masked1)
-      return (((pad1, masked1), (pad2, masked2)), rng2)
--/
-def mask_pair {R : Type} (inst : rand_core.RngCore R) (rng : R) (v1 v2 : U8) :
-    Result (((U8 × U8) × (U8 × U8)) × R) := do
-  let ((pad1, masked1), rng1) ← Spec.mask inst rng v1
-  let ((pad2, masked2), rng2) ← Spec.mask inst rng1 (v2 ^^^ masked1)
-  pure (((pad1, masked1), (pad2, masked2)), rng2)
-
-/-- `mask_pair` returns the same result as `Spec.mask_pair`. -/
-@[spec_for mask_pair.mask_pair]
+/-- `mask_pair(rng, v1, v2)` returns `(((pad1, masked1), (pad2, masked2)), rng2)` with
+`masked1 = v1 ⊕ pad1` and `masked2 = (v2 ⊕ masked1) ⊕ pad2`. For some state `rng1`,
+`Fill(rng, [pad1], rng1)` and `Fill(rng1, [pad2], rng2)`. -/
+@[step, spec_for mask_pair.mask_pair]
 theorem mask_pair_spec {R : Type} (inst : rand_core.RngCore R)
-    (h : fill_bytes_spec inst)
+    {Fill} (h : fill_bytes_spec inst Fill)
     (rng : R) (v1 v2 : U8) :
-    mask_pair.mask_pair inst rng v1 v2 = Spec.mask_pair inst rng v1 v2 := by
-  simp only [mask_pair.mask_pair, Spec.mask_pair, mask_spec inst h, lift, Aeneas.Std.bind_ok,
-    uncurry_eq, pure_tc_eq]
+    mask_pair.mask_pair inst rng v1 v2
+    ⦃ (((pad1, masked1), (pad2, masked2)), rng2) =>
+      (∃ rng1, Fill rng [pad1] rng1 ∧ Fill rng1 [pad2] rng2) ∧
+      masked1 = v1 ^^^ pad1 ∧ masked2 = (v2 ^^^ masked1) ^^^ pad2 ⦄ := by
+  unfold mask_pair.mask_pair
+  step*
 
 end mask_pair.Spec

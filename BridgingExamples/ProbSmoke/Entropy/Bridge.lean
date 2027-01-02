@@ -1,4 +1,4 @@
-import BridgingExamples.ProbSmoke.Spec
+import BridgingExamples.ProbSmoke.Aeneas
 import BridgingExamples.ProbSmoke.Entropy.Crypto
 import Common.Correspondence
 import Common.Metadata
@@ -37,7 +37,7 @@ theorem fill_random_bridge {R : Type} (inst : rand_core.RngCore R) (states : ℕ
       let bytes ← Crypto.fill_random buffer.length
       let rng1 ← states (n - buffer.length)
       pure (Result.ok (rng1, sliceOfVector buffer bytes))) := by
-  simp only [Spec.fill_random_spec, Spec.fill_random, Crypto.fill_random]
+  simp only [prob_smoke.fill_random, Crypto.fill_random]
   exact hbridge n buffer hn
 
 end prob_smoke.Entropy.Bridge

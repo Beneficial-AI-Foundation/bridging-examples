@@ -1,33 +1,32 @@
 import BridgingExamples.OneTimePad.Aeneas
 import Common.Result
 import Common.Metadata
-import Common.Oracle.Buffers
 
-namespace one_time_pad.Oracle.Spec
+namespace one_time_pad.Spec
 
-open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
+open Aeneas Aeneas.Std BridgingExamples
 
-/-- The spec program of `keygen`:
+/-- `fill_bytes(rng, buffer)` succeeds and returns `(rng1, filled)` with `|filled| = |buffer|`. The
+relation `Fill(rng, filled, rng1)` holds for the state, the returned bytes and the new state. -/
+@[assumption_for rand_core.RngCore.fill_bytes]
+def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) (Fill : R → List U8 → R → Prop) :
+    Prop :=
+  ∀ rng buffer,
+    inst.fill_bytes rng buffer
+    ⦃ (rng1, filled) => filled.length = buffer.length ∧ Fill rng filled rng1 ⦄
 
-    keygen(rng) =
-      (rng1, filled) ← fill_bytes(rng, 16)
-      key := if |filled| = 16 then filled else [0; 16]
-      return (key, rng1)
--/
-def keygen {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
-    Result (Array U8 16#usize × R) := do
-  let (rng1, filled) ← inst.RngCoreInst.fill_bytes rng (zeros 16#usize)
-  let key := Array.from_slice (Array.repeat 16#usize 0#u8) filled
-  pure (key, rng1)
+/-- `keygen(rng)` returns `(key, rng1)` with `Fill(rng, key, rng1)`. -/
+@[step, spec_for one_time_pad.keygen]
+theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R)
+    {Fill} (h : fill_bytes_spec inst.RngCoreInst Fill)
+    (rng : R) :
+    one_time_pad.keygen inst rng ⦃ (key, rng1) => Fill rng key rng1 ⦄ := by
+  unfold fill_bytes_spec at h
+  unfold one_time_pad.keygen
+  step*
+  simp_all
 
-/-- `keygen` returns the same result as `Spec.keygen`. -/
-@[spec_for one_time_pad.keygen]
-theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R) (rng : R) :
-    one_time_pad.keygen inst rng = Spec.keygen inst rng := by
-  simp only [one_time_pad.keygen, Spec.keygen, lift, Array.to_slice_mut, Aeneas.Std.bind_ok,
-    uncurry_eq, zeros, pure_tc_eq]
-
-/-- The byte-wise XOR of two blocks. -/
+/-- The byte-wise XOR `a ⊕ b` of two blocks. -/
 def xorBlock (a b : Array U8 16#usize) : Array U8 16#usize :=
   Array.from (List.zipWith (· ^^^ ·) a.val b.val) (by simp)
 
@@ -53,8 +52,8 @@ theorem eq_of_getElem! (a b : Array U8 16#usize)
   have := h j (by simp at hja; omega)
   rwa [getElem!_pos _ j hja, getElem!_pos _ j hjb] at this
 
-/-- If `i ≤ 16` and the first `i` entries of `c` are the XORs of `key` and `message`, then
-`encrypt_loop key message c i` returns `xorBlock key message`. -/
+/-- If `i ≤ 16` and `c[j] = key[j] ⊕ message[j]` for all `j < i`, then
+`encrypt_loop(key, message, c, i) = key ⊕ message`. -/
 @[spec_for encrypt_loop]
 theorem encrypt_loop_spec (key message c : Array U8 16#usize) (i : Usize)
     (hi : i.val ≤ 16)
@@ -93,7 +92,7 @@ theorem encrypt_loop_spec (key message c : Array U8 16#usize) (i : Usize)
       exact hc' j (by scalar_tac)
   · exact ⟨hi, hc⟩
 
-/-- `encrypt key message` returns `xorBlock key message`. -/
+/-- `encrypt(key, message) = key ⊕ message`. -/
 @[step, spec_for encrypt]
 theorem encrypt_spec (key message : Array U8 16#usize) :
     encrypt key message ⦃ c => c = xorBlock key message ⦄ := by
@@ -105,13 +104,13 @@ theorem encrypt_eq (key message : Array U8 16#usize) :
   obtain ⟨c, hc, rfl⟩ := returns (encrypt_spec key message)
   exact hc
 
-/-- `decrypt key c` returns `xorBlock key c`. -/
+/-- `decrypt(key, c) = key ⊕ c`. -/
 @[step, spec_for decrypt]
 theorem decrypt_spec (key c : Array U8 16#usize) : decrypt key c ⦃ m => m = xorBlock key c ⦄ := by
   unfold decrypt
   exact encrypt_spec key c
 
-/-- `decrypt key` returns `message` on `xorBlock key message`. -/
+/-- `decrypt(key, key ⊕ message) = message`. -/
 theorem decrypt_encrypt (key message : Array U8 16#usize) :
     decrypt key (xorBlock key message) = Result.ok message := by
   rw [decrypt, encrypt_eq]
@@ -122,10 +121,13 @@ theorem decrypt_encrypt (key message : Array U8 16#usize) :
   apply UScalar.eq_of_val_eq
   simp
 
-/-- `encrypt key message` succeeds, and `decrypt key` returns `message` on its result. -/
+/-- `decrypt(key, encrypt(key, message)) = message`. -/
 @[spec_for decrypt encrypt]
 theorem encrypt_decrypt (key message : Array U8 16#usize) :
-    (do let c ← encrypt key message; decrypt key c) = Result.ok message := by
-  rw [encrypt_eq, Aeneas.Std.bind_ok, decrypt_encrypt]
+    encrypt key message
+    ⦃ c =>
+      decrypt key c
+        ⦃ m => m = message ⦄ ⦄ := by
+  simp [encrypt_eq, decrypt_encrypt]
 
-end one_time_pad.Oracle.Spec
+end one_time_pad.Spec

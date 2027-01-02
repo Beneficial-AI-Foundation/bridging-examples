@@ -1,61 +1,63 @@
 import BridgingExamples.Commitment.Aeneas
-import Common.Result
 import Common.Metadata
-import Common.Oracle.Buffers
 
 namespace commitment.Spec
 
-open Aeneas Aeneas.Std BridgingExamples BridgingExamples.Oracle
+open Aeneas Aeneas.Std BridgingExamples
 
-/-- If `fill_bytes` succeeds, the buffer it returns has the same length as the buffer it is
-given. -/
+/-- `fill_bytes(rng, buffer)` succeeds and returns `(rng1, filled)` with `|filled| = |buffer|`. The
+relation `Fill(rng, filled, rng1)` holds for the state, the returned bytes and the new state. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
-def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
-  ∀ rng buffer rng1 filled,
-    inst.fill_bytes rng buffer = .ok (rng1, filled) →
-      filled.length = buffer.length
+def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) (Fill : R → List U8 → R → Prop) :
+    Prop :=
+  ∀ rng buffer,
+    inst.fill_bytes rng buffer
+    ⦃ (rng1, filled) => filled.length = buffer.length ∧ Fill rng filled rng1 ⦄
 
-/-- The spec program of `commit`:
+/-- `hash` computes the function `Hash`. -/
+@[assumption_for ByteHash]
+def ByteHash_spec {H : Type} (hashInst : ByteHash H) (self : H) (Hash : U8 → U8 → U8) : Prop :=
+  ∀ message salt,
+    hashInst.hash self message salt ⦃ c => c = Hash message salt ⦄
 
-    commit(hash, rng, message) =
-      (rng1, salt) ← fill_bytes(rng, 1)
-      c ← hash(message, salt[0])
-      return ((c, (message, salt[0])), rng1)
--/
-def commit {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R) (hash : H) (rng : R)
-    (message : U8) : Result ((U8 × Opening) × R) := do
-  let (rng1, salt) ← inst.fill_bytes rng (zeros 1#usize)
-  let c ← hashInst.hash hash message salt.val[0]!
-  pure ((c, { message, salt := salt.val[0]! }), rng1)
-
-/-- `commit` returns the same result as `Spec.commit`. -/
-@[spec_for commitment.commit]
+/-- `commit(rng, message)` returns `((c, (message, salt)), rng1)` with `Fill(rng, [salt], rng1)` and
+`c = Hash(message, salt)`. -/
+@[step, spec_for commitment.commit]
 theorem commit_spec {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R)
-    (h : fill_bytes_spec inst)
-    (hash : H) (rng : R) (message : U8) :
-    commitment.commit hashInst inst hash rng message =
-    Spec.commit hashInst inst hash rng message := by
-  simp only [commitment.commit, Spec.commit, lift, Array.to_slice_mut, Aeneas.Std.bind_ok,
-    uncurry_eq, zeros, pure_tc_eq]
-  refine bind_congr_ok _ fun ⟨rng1, filled⟩ hfill => ?_
-  have hlen : filled.val.length = 1 := by simpa using h _ _ _ _ hfill
-  obtain ⟨byte, hbyte⟩ := List.length_eq_one_iff.mp hlen
-  simp [Array.from_slice, Array.index_usize, hbyte]
+    (self : H) {Hash} (hhash : ByteHash_spec hashInst self Hash)
+    {Fill} (h : fill_bytes_spec inst Fill) (rng : R) (message : U8) :
+    commitment.commit hashInst inst self rng message
+    ⦃ ((c, opening), rng1) =>
+      Fill rng [opening.salt] rng1 ∧
+      opening.message = message ∧ c = Hash message opening.salt ⦄ := by
+  unfold fill_bytes_spec at h
+  unfold ByteHash_spec at hhash
+  unfold commitment.commit
+  step*
+  obtain ⟨_, hs1⟩ := List.length_eq_one_iff.mp (show s1.val.length = 1 by scalar_tac)
+  simp_all
 
-/-- The spec program of `verify`:
+/-- `verify(c, (message, salt))` returns whether `c = Hash(message, salt)`. -/
+@[step, spec_for commitment.verify]
+theorem verify_spec {H : Type} (hashInst : ByteHash H) (self : H) {Hash}
+    (hhash : ByteHash_spec hashInst self Hash) (c : U8) (opening : Opening) :
+    commitment.verify hashInst self c opening
+    ⦃ valid => valid = decide (c = Hash opening.message opening.salt) ⦄ := by
+  unfold ByteHash_spec at hhash
+  unfold commitment.verify
+  step*
 
-    verify(hash, c, (message, salt)) =
-      hashed ← hash(message, salt)
-      return (c = hashed)
--/
-def verify {H : Type} (hashInst : ByteHash H) (hash : H) (c : U8) (opening : Opening) :
-    Result Bool := do
-  let hashed ← hashInst.hash hash opening.message opening.salt
-  pure (c = hashed)
-
-/-- `verify` returns the same result as `Spec.verify`. -/
-@[spec_for commitment.verify]
-theorem verify_spec {H : Type} (hashInst : ByteHash H) (hash : H) (c : U8) (opening : Opening) :
-    commitment.verify hashInst hash c opening = Spec.verify hashInst hash c opening := rfl
+/-- `verify(commit(message)) = true`. -/
+@[spec_for commitment.commit commitment.verify]
+theorem commit_verify {H R : Type} (hashInst : ByteHash H) (inst : rand_core.RngCore R)
+    (self : H) {Hash} (hhash : ByteHash_spec hashInst self Hash)
+    {Fill} (h : fill_bytes_spec inst Fill) (rng : R) (message : U8) :
+    commitment.commit hashInst inst self rng message
+    ⦃ ((c, opening), _) =>
+      commitment.verify hashInst self c opening
+        ⦃ valid => valid = true ⦄ ⦄ := by
+  step
+  step*
+  simp_all
 
 end commitment.Spec
