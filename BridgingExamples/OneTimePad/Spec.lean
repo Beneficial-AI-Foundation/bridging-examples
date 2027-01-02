@@ -6,21 +6,25 @@ namespace one_time_pad.Spec
 
 open Aeneas Aeneas.Std BridgingExamples
 
-/-- `fill_bytes` succeeds and returns a buffer of the same length as the buffer it is given. -/
+/-- `fill_bytes(rng, buffer)` succeeds and returns `(rng1, filled)` with `|filled| = |buffer|`. The
+relation `Fill(rng, filled, rng1)` holds for the state, the returned bytes and the new state. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
-def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
+def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) (Fill : R → List U8 → R → Prop) :
+    Prop :=
   ∀ rng buffer,
-    inst.fill_bytes rng buffer ⦃ (_, filled) => filled.length = buffer.length ⦄
+    inst.fill_bytes rng buffer
+    ⦃ (rng1, filled) => filled.length = buffer.length ∧ Fill rng filled rng1 ⦄
 
-/-- `keygen` succeeds. -/
+/-- `keygen(rng)` returns `(key, rng1)` with `Fill(rng, key, rng1)`. -/
 @[step, spec_for one_time_pad.keygen]
 theorem keygen_spec {R : Type} (inst : rand_core.CryptoRng R)
-    (h : fill_bytes_spec inst.RngCoreInst)
+    {Fill} (h : fill_bytes_spec inst.RngCoreInst Fill)
     (rng : R) :
-    one_time_pad.keygen inst rng ⦃ _ => True ⦄ := by
+    one_time_pad.keygen inst rng ⦃ (key, rng1) => Fill rng key rng1 ⦄ := by
   unfold fill_bytes_spec at h
   unfold one_time_pad.keygen
   step*
+  simp_all
 
 /-- The byte-wise XOR `a ⊕ b` of two blocks. -/
 def xorBlock (a b : Array U8 16#usize) : Array U8 16#usize :=

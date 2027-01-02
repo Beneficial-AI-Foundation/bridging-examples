@@ -5,21 +5,27 @@ namespace byte_mask.Spec
 
 open Aeneas Aeneas.Std BridgingExamples
 
-/-- `fill_bytes` succeeds and returns a buffer of the same length as the buffer it is given. -/
+/-- `fill_bytes(rng, buffer)` succeeds and returns `(rng1, filled)` with `|filled| = |buffer|`. The
+relation `Fill(rng, filled, rng1)` holds for the state, the returned bytes and the new state. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
-def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
+def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) (Fill : R → List U8 → R → Prop) :
+    Prop :=
   ∀ rng buffer,
-    inst.fill_bytes rng buffer ⦃ (_, filled) => filled.length = buffer.length ⦄
+    inst.fill_bytes rng buffer
+    ⦃ (rng1, filled) => filled.length = buffer.length ∧ Fill rng filled rng1 ⦄
 
-/-- `mask(v)` returns `(pad, v ⊕ pad)`. -/
+/-- `mask(rng, v)` returns `((pad, v ⊕ pad), rng1)` with `Fill(rng, [pad], rng1)`. -/
 @[step, spec_for byte_mask.mask]
 theorem mask_spec {R : Type} (inst : rand_core.RngCore R)
-    (h : fill_bytes_spec inst)
+    {Fill} (h : fill_bytes_spec inst Fill)
     (rng : R) (v : U8) :
-    byte_mask.mask inst rng v ⦃ ((pad, masked), _) => masked = v ^^^ pad ⦄ := by
+    byte_mask.mask inst rng v
+    ⦃ ((pad, masked), rng1) => Fill rng [pad] rng1 ∧ masked = v ^^^ pad ⦄ := by
   unfold fill_bytes_spec at h
   unfold byte_mask.mask
   step*
+  obtain ⟨_, hs1⟩ := List.length_eq_one_iff.mp (show s1.val.length = 1 by scalar_tac)
+  exact ⟨by simp_all, by scalar_tac⟩
 
 /-- `unmask(pad, masked) = masked ⊕ pad`. -/
 @[step, spec_for unmask]
@@ -29,7 +35,7 @@ theorem unmask_spec (pad masked : U8) : unmask pad masked ⦃ r => r = masked ^^
 /-- `unmask(mask(v)) = v`. -/
 @[spec_for byte_mask.mask unmask]
 theorem mask_unmask {R : Type} (inst : rand_core.RngCore R)
-    (h : fill_bytes_spec inst)
+    {Fill} (h : fill_bytes_spec inst Fill)
     (rng : R) (v : U8) :
     byte_mask.mask inst rng v
     ⦃ ((pad, masked), _) =>

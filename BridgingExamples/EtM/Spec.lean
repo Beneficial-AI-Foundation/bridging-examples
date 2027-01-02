@@ -5,11 +5,14 @@ namespace etm.Spec
 
 open Aeneas Aeneas.Std BridgingExamples
 
-/-- `fill_bytes` succeeds and returns a buffer of the same length as the buffer it is given. -/
+/-- `fill_bytes(rng, buffer)` succeeds and returns `(rng1, filled)` with `|filled| = |buffer|`. The
+relation `Fill(rng, filled, rng1)` holds for the state, the returned bytes and the new state. -/
 @[assumption_for rand_core.RngCore.fill_bytes]
-def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) : Prop :=
+def fill_bytes_spec {R : Type} (inst : rand_core.RngCore R) (Fill : R → List U8 → R → Prop) :
+    Prop :=
   ∀ rng buffer,
-    inst.fill_bytes rng buffer ⦃ (_, filled) => filled.length = buffer.length ⦄
+    inst.fill_bytes rng buffer
+    ⦃ (rng1, filled) => filled.length = buffer.length ∧ Fill rng filled rng1 ⦄
 
 /-- A key of the cipher or of the MAC. -/
 abbrev Key := Array U8 32#usize
@@ -42,15 +45,18 @@ def Mac_spec {M : Type} (macInst : Mac M) (self : M)
     macInst.verify self key nonce body tag ⦃ valid => valid = Vrfy key nonce body tag ⦄) ∧
   (∀ key nonce body, Vrfy key nonce body (Tag key nonce body) = true)
 
-/-- `keygen` succeeds. -/
+/-- `keygen(rng)` returns `((enc_key, mac_key), rng2)`. For some state `rng1`,
+`Fill(rng, enc_key, rng1)` and `Fill(rng1, mac_key, rng2)`. -/
 @[step, spec_for etm.keygen]
 theorem keygen_spec {R : Type} (inst : rand_core.RngCore R)
-    (h : fill_bytes_spec inst)
+    {Fill} (h : fill_bytes_spec inst Fill)
     (rng : R) :
-    etm.keygen inst rng ⦃ _ => True ⦄ := by
+    etm.keygen inst rng
+    ⦃ (keys, rng2) => ∃ rng1, Fill rng keys.enc_key rng1 ∧ Fill rng1 keys.mac_key rng2 ⦄ := by
   unfold fill_bytes_spec at h
   unfold etm.keygen
   step*
+  exact ⟨rng1, by simp_all, by simp_all⟩
 
 /-- `encrypt` encrypts the message, then authenticates the nonce and the body:
 
@@ -58,14 +64,16 @@ theorem keygen_spec {R : Type} (inst : rand_core.RngCore R)
       body ← Enc(enc_key, nonce, message)
       tag ← Tag(mac_key, (nonce, body))
       return (nonce, body, tag)
--/
+
+It also returns the new state `rng1`, with `Fill(rng, nonce, rng1)`. -/
 @[step, spec_for etm.encrypt]
 theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
     (macInst : Mac M) (cipher : E) (mac : M) {Enc Dec Tag Vrfy}
     (hcipher : Cipher_spec cipherInst cipher Enc Dec) (hmac : Mac_spec macInst mac Tag Vrfy)
-    (h : fill_bytes_spec inst) (rng : R) (keys : Keys) (message : Block) :
+    {Fill} (h : fill_bytes_spec inst Fill) (rng : R) (keys : Keys) (message : Block) :
     etm.encrypt inst cipherInst macInst rng cipher mac keys message
-    ⦃ (ciphertext, _) =>
+    ⦃ (ciphertext, rng1) =>
+      Fill rng ciphertext.nonce rng1 ∧
       ciphertext.body = Enc keys.enc_key ciphertext.nonce message ∧
       ciphertext.tag = Tag keys.mac_key ciphertext.nonce ciphertext.body ⦄ := by
   unfold fill_bytes_spec at h
@@ -73,6 +81,7 @@ theorem encrypt_spec {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : C
   obtain ⟨hauthenticate, _, _⟩ := hmac
   unfold etm.encrypt
   step*
+  simp_all
 
 /-- `decrypt` verifies the tag, then decrypts the body:
 
@@ -101,7 +110,7 @@ theorem decrypt_spec {E M : Type} (cipherInst : Cipher E) (macInst : Mac M) (cip
 theorem encrypt_decrypt {R E M : Type} (inst : rand_core.RngCore R) (cipherInst : Cipher E)
     (macInst : Mac M) (cipher : E) (mac : M) {Enc Dec Tag Vrfy}
     (hcipher : Cipher_spec cipherInst cipher Enc Dec) (hmac : Mac_spec macInst mac Tag Vrfy)
-    (h : fill_bytes_spec inst) (rng : R) (keys : Keys) (message : Block) :
+    {Fill} (h : fill_bytes_spec inst Fill) (rng : R) (keys : Keys) (message : Block) :
     etm.encrypt inst cipherInst macInst rng cipher mac keys message
     ⦃ (ciphertext, _) =>
       etm.decrypt cipherInst macInst cipher mac keys ciphertext
